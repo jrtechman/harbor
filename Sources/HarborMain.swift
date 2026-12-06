@@ -390,6 +390,22 @@ struct ProfileLog: View {
                         .labelsHidden().toggleStyle(.switch).tint(t.tint).disabled(building)
                 }
             }
+            if profile.standalone {
+                Divider().overlay(t.divider).padding(.vertical, 10)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Mac access").font(.system(size: 14, weight: .semibold)).foregroundStyle(t.text)
+                    Text("This copy is its own app to macOS, so it needs its own permission to see your Mac. Turn on \"\(profile.appDisplayName)\" in each list, then reopen it. If it isn't listed, press + and choose it from Harbor Profiles.")
+                        .font(.system(size: 12)).foregroundStyle(t.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        ForEach(MacPrivacyPane.allCases) { pane in
+                            Button(pane.title) { MacPrivacyPane.open(pane) }
+                                .buttonStyle(HarborButtonStyle(kind: .ghost, theme: t))
+                        }
+                    }
+                    .padding(.top, 2)
+                }
+            }
             Divider().overlay(t.divider).padding(.vertical, 10)
             row(t, "Code sessions", subtitle: "Bring over the Code tab") {
                 Button("Import…") { ProfileActions.importSessions(profile) }

@@ -70,6 +70,35 @@ enum Prefs {
     }
 }
 
+/// The System Settings privacy lists a standalone copy may need, so it can see the Mac.
+enum MacPrivacyPane: CaseIterable, Identifiable {
+    case accessibility, screenRecording, fullDisk
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .accessibility: return "Accessibility"
+        case .screenRecording: return "Screen Recording"
+        case .fullDisk: return "Full Disk Access"
+        }
+    }
+
+    private var anchor: String {
+        switch self {
+        case .accessibility: return "Privacy_Accessibility"
+        case .screenRecording: return "Privacy_ScreenCapture"
+        case .fullDisk: return "Privacy_AllFiles"
+        }
+    }
+
+    @MainActor
+    static func open(_ pane: MacPrivacyPane) {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane.anchor)") else { return }
+        NSWorkspace.shared.open(url)
+    }
+}
+
 /// Shows or hides Harbor's Dock icon. Hidden only when the menu bar icon is on.
 @MainActor
 enum AppPolicy {
