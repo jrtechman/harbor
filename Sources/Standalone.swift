@@ -41,6 +41,12 @@ enum Prefs {
         get { UserDefaults.standard.bool(forKey: walkthroughSeenKey) }
         set { UserDefaults.standard.set(newValue, forKey: walkthroughSeenKey) }
     }
+    static let walkthroughVersionKey = "walkthroughVersion"
+    /// The guide version last shown (see `WalkthroughSheet.version`). 0 = none, or the first guide only.
+    static var walkthroughVersion: Int {
+        get { UserDefaults.standard.integer(forKey: walkthroughVersionKey) }
+        set { UserDefaults.standard.set(newValue, forKey: walkthroughVersionKey) }
+    }
     static let appearanceKey = "appearance"
     /// 0 = follow macOS, 1 = day, 2 = night.
     static var appearance: Int { UserDefaults.standard.integer(forKey: appearanceKey) }

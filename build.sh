@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 APP="build/Harbor.app"
-VERSION="1.0.2"
+VERSION="1.0.3"
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/obj
 
 for ARCH in arm64 x86_64; do
@@ -16,6 +16,9 @@ lipo -create build/obj/Harbor-arm64 build/obj/Harbor-x86_64 -output "$APP/Conten
 # App icon
 swift Tools/MakeIcon.swift build/AppIcon.iconset
 iconutil -c icns build/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
+
+# Screenshots shown in the get-started guide
+cp docs/day-view.jpg docs/map-view.jpg docs/list-view.jpg docs/menu-bar.png "$APP/Contents/Resources/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

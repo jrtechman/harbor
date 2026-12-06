@@ -48,6 +48,7 @@ struct MainView: View {
         .sheet(isPresented: $showingGuide) {
             WalkthroughSheet(theme: t) {
                 Prefs.walkthroughSeen = true
+                Prefs.walkthroughVersion = WalkthroughSheet.version
                 showingGuide = false
                 // Right after the guide, offer to set up usage (if there's anything to set up against).
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { maybePromptUsageSetup() }
@@ -89,7 +90,7 @@ struct MainView: View {
                message: { Text(store.lastError ?? "") })
         .onAppear {
             if selection == nil { selection = store.profiles.first?.id }
-            if !Prefs.walkthroughSeen {
+            if !Prefs.walkthroughSeen || Prefs.walkthroughVersion < WalkthroughSheet.version {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showingGuide = true }
             } else {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { maybePromptUsageSetup() }

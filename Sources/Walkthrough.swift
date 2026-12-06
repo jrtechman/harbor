@@ -1,57 +1,102 @@
+import AppKit
 import SwiftUI
 
 extension Notification.Name {
     static let showGuide = Notification.Name("Harbor.showGuide")
 }
 
-/// The quick "get started" guide. Shown once on first launch, and again from Settings → Help.
+/// The "get started" guide. Shown on first launch, again once when the guide gets new pages
+/// (see `WalkthroughSheet.version`), and any time from Settings → Help.
 struct WalkthroughSheet: View {
+    /// Bump when the guide gains pages people who already saw it should see.
+    static let version = 2
+
     let theme: HarborTheme
     var onClose: () -> Void
     @Local private var index = 0
+    @Local private var linkRouting = Launcher.isLinkRouter
 
     @AppStorage(Prefs.appearanceKey) private var appearance = 0
+
+    private enum Extra { case plain, appearance, linkRouting, folderPath }
 
     private struct Step {
         let symbol: String
         let title: String
         let text: String
         var points: [String] = []
-        var isAppearanceStep: Bool = false
+        /// A picture of Harbor itself (a file in the app's Resources), shown in place of the symbol.
+        var screenshot: String? = nil
+        /// Used in place of `screenshot` in the night look.
+        var nightScreenshot: String? = nil
+        var extra: Extra = .plain
     }
 
     private let steps: [Step] = [
         Step(symbol: "sailboat.fill",
              title: "Welcome aboard",
-             text: "Harbor lets you use several Claude accounts at the same time. Each profile is its own Claude window, with its own sign-in and its own chat history. In Harbor, every profile is a boat."),
+             text: "Harbor lets you use several Claude accounts on this Mac at the same time, like work and personal. Each profile is its own Claude window, with its own sign-in and history. In Harbor, every profile is a boat.",
+             points: ["Your regular Claude app stays exactly as it is. Harbor never changes it."],
+             screenshot: "day-view.jpg", nightScreenshot: "map-view.jpg"),
         Step(symbol: "circle.lefthalf.filled",
              title: "Pick a look",
              text: "Harbor shows daylight in light mode and a night harbor in dark mode. Choose one to keep it, or follow your Mac.",
-             isAppearanceStep: true),
+             extra: .appearance),
         Step(symbol: "plus.circle.fill",
-             title: "Add your first profile",
-             text: "Press “+ New profile”, name it after the account, like Work or Personal, and pick a color.",
-             points: ["Make one profile per Claude account.",
-                      "The first time it opens, you sign in to that account in its window.",
-                      "Your regular Claude app stays exactly as it is."]),
+             title: "One profile per account",
+             text: "Press “+ New profile”, name it after the account, like Work or Personal, and pick a color. The first time it opens, you sign in to that account in its window.",
+             points: ["Make one profile for each Claude account you use.",
+                      "Don't sign in to the same account in two profiles. They can sign each other out."],
+             screenshot: "list-view.jpg"),
+        Step(symbol: "folder.fill.badge.person.crop",
+             title: "Each profile keeps its own folder",
+             text: "A profile's folder holds its sign-in, settings, connected folders and local sessions (Cowork and Claude Code tasks). Regular chats sync to your Claude account. Local sessions don't: they live only in this folder.",
+             points: ["Don't move, rename or delete a profile's folder.",
+                      "To find it, use Show Data in Finder in the profile's settings.",
+                      "To remove a profile but keep its data, choose Remove Profile, Keep Data."],
+             extra: .folderPath),
         Step(symbol: "rectangle.on.rectangle",
              title: "Open and switch",
              text: "Click a boat to select it, and double-click to open it. Open as many as you like at once.",
              points: ["The ship's log below the map shows the selected profile.",
                       "Switch between Map and List, or search, from the top bar.",
                       "More than six profiles? Use the pager on the map."]),
+        Step(symbol: "paintpalette.fill",
+             title: "Make each profile yours",
+             text: "Open a profile's settings to change how it looks and launches.",
+             points: ["Name and color: the color tags the profile everywhere in Harbor.",
+                      "Icon: pick any square picture (PNG, JPEG, HEIC or .icns), or keep Claude's with a color badge.",
+                      "Create App: adds a launcher to ~/Applications/Harbor Profiles for Spotlight and the Dock.",
+                      "Drag profiles to reorder them. The menu bar follows."]),
         Step(symbol: "dock.rectangle",
              title: "Give a profile its own Dock icon",
-             text: "Turn on “Standalone app” in a profile's log to give it its own name and icon in the Dock and in ⌘-Tab.",
-             points: ["Harbor makes a full copy of Claude for that profile, and keeps it up to date.",
-                      "The first time it opens, macOS asks to use “Claude Safe Storage”. Choose Always Allow."]),
+             text: "Turn on “Standalone app” in a profile's log to give it its own name and icon in the Dock and in ⌘-Tab. It opens the right account even when Harbor isn't running.",
+             points: ["The first time it opens, macOS asks to use “Claude Safe Storage”. Choose Always Allow, not Allow, so it stays signed in.",
+                      "Harbor rebuilds it when Claude updates. If it's open, you'll see Restart to Update."]),
+        Step(symbol: "link",
+             title: "Send claude:// links to the right profile",
+             text: "Email sign-in links, single sign-on and shared chats open the Claude app directly, and normally all go to your regular Claude app. Turn this on and Harbor sends them to the profile you used last. If it can't tell, it asks.",
+             points: ["Not needed for “Continue with Google”. Turning it off gives the links back to Claude."],
+             extra: .linkRouting),
+        Step(symbol: "terminal.fill",
+             title: "Claude Code and your computer",
+             text: "“Open Claude Code” starts Claude Code in Terminal, signed in as that profile's account. When Claude works with your files or screen, it goes through the profile signed in to that account.",
+             points: ["Add folders in the right profile (+ › Add folder). Folders aren't shared between profiles.",
+                      "Permissions are set per app. If a profile can't see your files or screen, check System Settings › Privacy & Security for that profile's app."]),
         Step(symbol: "externaldrive.fill.badge.timemachine",
-             title: "Your history is backed up",
-             text: "Harbor saves your Claude Code sessions and transcripts once a day, and before anything risky, like deleting a profile.",
-             points: ["Choose where backups go, and restore them, in Settings → Backups.",
-                      "Settings (⌘,) also has the look (day or night) and link routing.",
-                      "You can open this guide again from Settings → Help."]),
+             title: "Menu bar, backups and settings",
+             text: "Harbor lives in your menu bar too: open any profile, or all of them, from there. Closing Harbor's window doesn't quit it.",
+             points: ["Harbor backs up your Claude Code sessions once a day, and before anything risky. Manage them in Settings → Backups.",
+                      "Settings (⌘,) also has the look, usage and link routing.",
+                      "Open this guide again from Settings → Help."],
+             screenshot: "menu-bar.png"),
     ]
+
+    private func picture(_ s: Step, night: Bool) -> NSImage? {
+        guard let name = (night ? s.nightScreenshot : nil) ?? s.screenshot,
+              let url = Bundle.main.url(forResource: name, withExtension: nil) else { return nil }
+        return NSImage(contentsOf: url)
+    }
 
     var body: some View {
         let t = theme
@@ -60,22 +105,35 @@ struct WalkthroughSheet: View {
         VStack(spacing: 0) {
             ZStack {
                 LinearGradient(colors: [t.waterTop, t.waterBottom], startPoint: .top, endPoint: .bottom)
-                Circle().fill(.white.opacity(t.night ? 0.12 : 0.28)).frame(width: 150, height: 150)
-                Image(systemName: s.symbol)
-                    .font(.system(size: 62, weight: .regular))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
-                    .accessibilityHidden(true)
+                if let img = picture(s, night: t.night) {
+                    Image(nsImage: img)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.35), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
+                        .padding(.horizontal, 40).padding(.vertical, 16)
+                        .accessibilityLabel("Screenshot of Harbor")
+                } else {
+                    Circle().fill(.white.opacity(t.night ? 0.12 : 0.28)).frame(width: 150, height: 150)
+                    Image(systemName: s.symbol)
+                        .font(.system(size: 62, weight: .regular))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+                        .accessibilityHidden(true)
+                }
             }
-            .frame(height: 170)
+            .frame(height: 220)
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("Step \(index + 1) of \(steps.count)")
                     .font(.system(size: 11, weight: .semibold)).tracking(1.2).foregroundStyle(t.secondary)
-                Text(s.title).font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(t.text)
+                Text(s.title).font(.system(size: 24, weight: .bold, design: .rounded)).foregroundStyle(t.text)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(s.text).font(.system(size: 14)).foregroundStyle(t.text)
                     .fixedSize(horizontal: false, vertical: true)
-                if s.isAppearanceStep {
+                switch s.extra {
+                case .appearance:
                     Picker("Look", selection: Binding(
                         get: { appearance },
                         set: { appearance = $0; AppPolicy.apply() })) {
@@ -88,6 +146,24 @@ struct WalkthroughSheet: View {
                     Text("Change this later in Settings → Appearance.")
                         .font(.system(size: 12)).foregroundStyle(t.secondary)
                         .padding(.top, 2)
+                case .linkRouting:
+                    Toggle(isOn: Binding(get: { linkRouting }, set: { on in
+                        Launcher.setLinkRouting(on) { ok in linkRouting = ok ? on : Launcher.isLinkRouter }
+                    })) {
+                        Text("Send claude:// links to the active profile")
+                            .font(.system(size: 13, weight: .medium)).foregroundStyle(t.text)
+                    }
+                    .toggleStyle(.switch).tint(t.tint)
+                    .padding(.horizontal, 12).padding(.vertical, 9)
+                    .background(t.field, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(t.fieldStroke, lineWidth: 1))
+                    .padding(.top, 4)
+                case .folderPath:
+                    Text("~/Library/Application Support/Harbor/Profiles")
+                        .font(.system(size: 12, design: .monospaced)).foregroundStyle(t.secondary)
+                        .textSelection(.enabled)
+                case .plain:
+                    EmptyView()
                 }
                 if !s.points.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
@@ -103,7 +179,7 @@ struct WalkthroughSheet: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 32).padding(.top, 22)
+            .padding(.horizontal, 32).padding(.top, 20)
             .frame(maxWidth: .infinity, alignment: .topLeading)
 
             HStack {
@@ -126,6 +202,7 @@ struct WalkthroughSheet: View {
                     if index > 0 {
                         Button("Back") { index -= 1 }
                             .buttonStyle(HarborButtonStyle(kind: .ghost, theme: t))
+                            .keyboardShortcut(.leftArrow, modifiers: [])
                     }
                     Button(last ? "Get started" : "Next") {
                         if last { onClose() } else { index += 1 }
@@ -136,8 +213,9 @@ struct WalkthroughSheet: View {
             }
             .padding(.horizontal, 28).padding(.vertical, 18)
         }
-        .frame(width: 560, height: 540)
+        .frame(width: 600, height: 640)
         .background(t.panel)
+        .onAppear { linkRouting = Launcher.isLinkRouter }
     }
 }
 
