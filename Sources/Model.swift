@@ -76,9 +76,14 @@ enum Paths {
         String(s.map { "/:".contains($0) ? "-" : $0 })
     }
 
-    /// Where a profile's app lives. A profile has either a shortcut or a standalone copy here, never both.
-    static func standaloneURL(for p: Profile) -> URL {
+    /// A profile's launcher (opens the installed Claude). Keeps the name Harbor has always used.
+    static func launcherURL(for p: Profile) -> URL {
         shortcutsFolder.appendingPathComponent(safeName(p.appDisplayName) + ".app", isDirectory: true)
+    }
+
+    /// A profile's standalone copy. Its own name, so it can sit beside the launcher.
+    static func standaloneURL(for p: Profile) -> URL {
+        shortcutsFolder.appendingPathComponent(safeName(p.appDisplayName) + " (Standalone).app", isDirectory: true)
     }
 
     static let claudeBundleID = "com.anthropic.claudefordesktop"

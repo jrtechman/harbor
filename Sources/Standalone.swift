@@ -129,18 +129,21 @@ final class StandaloneManager {
 
     func setStandalone(_ on: Bool, profileID: UUID) async {
         guard let p = store.profile(profileID) else { return }
+        // Switching modes changes which app opens this data folder, so the profile must be closed first.
+        if store.running[p.id] != nil {
+            store.lastError = "Quit \(p.appDisplayName) before switching its launch mode. Then reopen it in the new mode."
+            return
+        }
         if on {
             guard confirmUnmanaged() else { return }
             var q = p
             q.standalone = true
             if await rebuild(q) { store.update(q) }
         } else {
-            if store.running[p.id] != nil {
-                store.lastError = "Quit \(p.appDisplayName) before turning off its standalone app."
-                return
-            }
             var q = p
             q.standalone = false
+            // Keep a standalone copy still at the old name; only the launcher is replaced.
+            try? ShortcutBuilder.moveLegacyStandalone(for: p)
             ShortcutBuilder.removeShortcut(for: p)
             store.update(q)
             store.staleRunning.remove(p.id)
@@ -209,7 +212,7 @@ final class StandaloneManager {
             let result = try await Task.detached(priority: .userInitiated) {
                 try StandaloneBuilder.build(input)
             }.value
-            if let old, old.name != p.name { ShortcutBuilder.removeShortcut(for: old) }
+            if let old, old.name != p.name { ShortcutBuilder.removeStandalone(for: old) }
             NSWorkspace.shared.noteFileSystemChanged(input.destination.path)
             failedAuto[p.id] = nil
             store.staleRunning.remove(p.id)
@@ -298,6 +301,7 @@ final class StandaloneManager {
         guard let claude = Paths.claudeApp, let version = StandaloneBuilder.sourceVersion(of: claude) else { return }
         store.refreshRunning()
         for p in store.profiles where p.standalone {
+            if store.running[p.id] == nil { try? ShortcutBuilder.moveLegacyStandalone(for: p) }
             guard store.buildSteps[p.id] == nil, StandaloneBuilder.isStale(p, claudeVersion: version) else {
                 store.staleRunning.remove(p.id)
                 continue

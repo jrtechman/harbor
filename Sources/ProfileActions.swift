@@ -24,7 +24,14 @@ enum ProfileActions {
         }
     }
 
-    /// Creates or rebuilds the profile's shortcut app (or its standalone app) and reveals it.
+    /// Whether the app for the profile's current launch mode exists.
+    static func appExists(_ p: Profile) -> Bool {
+        p.standalone
+            ? FileManager.default.fileExists(atPath: Paths.standaloneURL(for: p).path)
+            : ShortcutBuilder.exists(for: p)
+    }
+
+    /// Creates or rebuilds the profile's launcher (or its standalone app, in Standalone Copy mode) and reveals it.
     static func buildShortcut(_ profile: Profile) {
         if let p = store.profile(profile.id), p.standalone {
             Task {

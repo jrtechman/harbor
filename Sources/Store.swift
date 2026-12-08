@@ -135,6 +135,7 @@ final class ProfileStore: ObservableObject {
             try? FileManager.default.trashItem(at: root, resultingItemURL: nil)
         }
         ShortcutBuilder.removeShortcut(for: p)
+        ShortcutBuilder.removeStandalone(for: p)
         removeIconFile(p)
         profiles.removeAll { $0.id == p.id }
         if lastActiveProfile == p.id { lastActiveProfile = nil }

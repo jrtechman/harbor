@@ -88,7 +88,7 @@ struct AdvancedSettings: View {
                     LabeledContent("Get started guide") {
                         Button("View help") { showGuide() }
                     }
-                    Text("A quick walkthrough: adding profiles, opening them, giving one its own Dock icon, and backups.")
+                    Text("A quick walkthrough: adding profiles, opening them, choosing a launch mode, and backups.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section("General") {
@@ -234,6 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         launched = true
         Task { @MainActor in
             AppPolicy.apply()
+            ShortcutBuilder.migrateOldApps(ProfileStore.shared.profiles)
             StandaloneManager.shared.start()
             HarborUpdater.shared.start()
             if Prefs.usageEnabled { UsageStore.shared.start() }

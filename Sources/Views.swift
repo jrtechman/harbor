@@ -127,16 +127,23 @@ struct ProfileDetail: View {
                     }.padding(6)
                 }
 
-                GroupBox("Standalone app") {
+                GroupBox("Launch mode") {
                     VStack(alignment: .leading, spacing: 10) {
-                        Toggle("Standalone app (own name and icon in the Dock)", isOn: Binding(
+                        Picker("", selection: Binding(
                             get: { profile.standalone },
-                            set: { on in
+                            set: { standalone in
                                 let id = profile.id
-                                Task { await StandaloneManager.shared.setStandalone(on, profileID: id) }
-                            }))
-                            .toggleStyle(.switch)
-                            .disabled(building)
+                                Task { await StandaloneManager.shared.setStandalone(standalone, profileID: id) }
+                            })) {
+                            Text("Signed Claude").tag(false)
+                            Text("Standalone Copy").tag(true)
+                        }
+                        .labelsHidden().pickerStyle(.segmented)
+                        .disabled(building)
+                        Text(profile.standalone
+                             ? "Standalone Copy: its own copy of Claude, with its own name and Dock icon. Mac linking may not work in this mode."
+                             : "Signed Claude: opens the installed Claude, so it can link to this Mac. Dock and ⌘Tab show Claude's name and icon. Quit the profile before switching modes; its data folder is reused.")
+                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         if let step = store.buildSteps[profile.id] {
                             HStack(spacing: 8) { ProgressView().controlSize(.small); Text(step) }
                                 .foregroundStyle(.secondary)
@@ -151,8 +158,10 @@ struct ProfileDetail: View {
                                 }
                             }
                         }
-                        Text("Makes a full copy of Claude for this profile. It's rebuilt automatically when Claude updates. The first time it opens, macOS asks to let it use \"Claude Safe Storage\" in your keychain: choose Always Allow.")
-                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        if profile.standalone {
+                            Text("The standalone copy is rebuilt automatically when Claude updates. The first time it opens, macOS asks to let it use \"Claude Safe Storage\" in your keychain: choose Always Allow.")
+                                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
                     }.padding(6)
                 }
 
@@ -211,16 +220,19 @@ struct ProfileDetail: View {
                     }.padding(6)
                 }
 
-                GroupBox("Shortcuts") {
+                GroupBox(profile.standalone ? "App Icon" : "Launcher Icon") {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("An app for this profile in ~/Applications/Harbor Profiles, to open it from Spotlight, Launchpad or the Dock.")
+                            Text(profile.standalone
+                                 ? "The standalone app in ~/Applications/Harbor Profiles, with this profile's own name and icon."
+                                 : "A launcher in ~/Applications/Harbor Profiles, to open this profile from Spotlight, Launchpad or the Dock.")
                                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             Spacer()
-                            Button(shortcutExists ? "Rebuild App" : "Create App") { buildShortcut() }
+                            Button(buildButtonTitle) { buildShortcut() }
                             if shortcutExists {
                                 Button("Show in Finder") {
-                                    NSWorkspace.shared.activateFileViewerSelecting([ShortcutBuilder.url(for: profile)])
+                                    NSWorkspace.shared.activateFileViewerSelecting([
+                                        profile.standalone ? Paths.standaloneURL(for: profile) : ShortcutBuilder.url(for: profile)])
                                 }
                             }
                         }
@@ -260,11 +272,11 @@ struct ProfileDetail: View {
         .onAppear {
             name = profile.name
             color = profile.color
-            shortcutExists = ShortcutBuilder.exists(for: profile)
+            shortcutExists = ProfileActions.appExists(profile)
             importedCount = SessionImporter.lastImportCount(profileID: profile.id)
         }
-        .onChange(of: store.buildSteps) { _, _ in shortcutExists = ShortcutBuilder.exists(for: profile) }
-        .onChange(of: profile.standalone) { _, _ in shortcutExists = ShortcutBuilder.exists(for: profile) }
+        .onChange(of: store.buildSteps) { _, _ in shortcutExists = ProfileActions.appExists(profile) }
+        .onChange(of: profile.standalone) { _, _ in shortcutExists = ProfileActions.appExists(profile) }
         .confirmationDialog("Delete \(profile.appDisplayName)?", isPresented: $confirmDelete) {
             Button("Delete Profile and Move Data to Trash", role: .destructive) {
                 let p = profile
@@ -317,6 +329,15 @@ struct ProfileDetail: View {
         }
         guard shortcutExists else { return }
         _ = try? ShortcutBuilder.build(for: p)
+    }
+
+    private var buildButtonTitle: String {
+        switch (profile.standalone, shortcutExists) {
+        case (false, false): return "Create Launcher"
+        case (false, true): return "Rebuild Launcher"
+        case (true, false): return "Create Standalone App"
+        case (true, true): return "Rebuild Standalone App"
+        }
     }
 
     private func buildShortcut() {

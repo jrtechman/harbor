@@ -40,40 +40,39 @@ universal app (Apple silicon and Intel) for macOS 14 or later.
 ## Features
 - Create, rename, recolor, reorder and delete profiles (one per Claude account)
 - Open a profile, or every profile at once, from the window or the menu bar icon
-- "Create App" makes `Claude <Name>.app` in `~/Applications/Harbor Profiles`
-  with a color-badged icon, for Spotlight / Launchpad / the Dock
-- Pick your own icon for each profile's shortcut (any PNG, JPEG, HEIC or .icns image),
+- "Create Launcher" makes `Claude <Name>.app` in `~/Applications/Harbor Profiles`
+  with a color-badged icon, for Spotlight / Launchpad / the Dock. It works with Harbor closed.
+- Pick your own icon for each profile (any PNG, JPEG, HEIC or .icns image),
   with the color badge on or off
 - "Open Claude Code" runs `claude` in Terminal with that profile's own `CLAUDE_CONFIG_DIR`
 - Optional: send `claude://` links (browser sign-in, magic links, shared chats) to the
   profile you were last using, or ask which profile if it can't tell
 
-- Optional per profile: **Standalone app** makes a full copy of Claude (`Claude <Name>.app`, own bundle ID,
-  name and icon) so each profile gets its own Dock icon. It opens that profile's account even when Harbor
-  isn't running, and is rebuilt automatically when Claude updates.
+- Choose a **launch mode** for each profile (see below)
 
 - "Import…" copies the Code tab's chat list from the regular Claude app into a profile (preview first, undoable).
   Permissions, connector settings and cached prompts are removed from each copy; nothing in the regular app changes.
 
+## Launch modes
+
+| | Signed Claude (default) | Standalone Copy |
+|---|---|---|
+| What opens | The installed Claude app, unchanged | A copy of Claude that Harbor makes for the profile |
+| Open window's Dock and ⌘-Tab icon | Claude's own, the same for every profile | Its own name and badged icon |
+| Computer link (Claude using this Mac, including from your phone or the web) | Available, if your plan and organization allow it | May not work |
+
+Quit a profile before switching its mode. Both modes use the same profile folder.
+
 ## Telling profiles apart with icons
 
-Claude Desktop itself has one icon, so every signed-in window looks the same in the Dock. Harbor gives each
-profile a Dock/Spotlight/Launchpad/⌘-Tab icon of its own, two ways:
-
-- **Color badge (default)** — pick one of nine colors for a profile, and its shortcut and standalone app both
-  get Claude's icon with that color badged onto it. Enough to tell "Work" from "Personal" at a glance.
-- **Custom icon** — in a profile's row, "All settings…" lets you drop in your own image (PNG, JPEG, HEIC, or
-  a ready-made `.icns`) instead of the badge, square images work best since macOS masks them into the usual
-  rounded-square shape.
-
-This only applies to a profile's **shortcut app** and **standalone app** — the plain "Show window" view inside
-Harbor still opens Claude's normal, unbadged window (see [Limits](#limits)). Make a shortcut or turn on
-Standalone app for a profile to get its own icon everywhere outside Harbor.
+Pick one of nine badge colors for a profile, or use your own image (PNG, JPEG, HEIC or `.icns`) from
+"All settings…". In Signed Claude mode the icon appears on the profile's launcher (Finder, Spotlight,
+Launchpad, a Dock pin), not on the open window. In Standalone Copy mode it also appears on the open window.
 
 ## How it works
 Claude Desktop is started with `--user-data-dir=<profile folder>`. Profile data lives in
-`~/Library/Application Support/Harbor/Profiles/<id>/Data`. The Claude app itself
-is never copied or modified, so it keeps updating itself normally.
+`~/Library/Application Support/Harbor/Profiles/<id>/Data`. The installed Claude app is never modified,
+so it keeps updating itself normally. Standalone Copy mode works from a copy of it.
 
 ## Build
 Needs the Xcode Command Line Tools (full Xcode not required):
@@ -83,7 +82,7 @@ Needs the Xcode Command Line Tools (full Xcode not required):
 The app is written to `build/Harbor.app` (universal, ad-hoc signed).
 
 ## Limits
-- Every profile's window uses Claude's normal Dock icon (the shortcut apps carry the colored badge).
+- Signed Claude windows all use Claude's normal Dock icon. The launchers carry the colored badge.
 
 ## Good to know
 
@@ -97,9 +96,10 @@ The app is written to `build/Harbor.app` (universal, ad-hoc signed).
   again before anything risky, like deleting a profile. Restore from Settings → Backups.
 - **Uninstalling:** quit Harbor, then trash `/Applications/Harbor.app`. Your Claude accounts themselves aren't
   touched — to also remove profile data, delete `~/Library/Application Support/Harbor` and, if you made any
-  shortcut or standalone apps, `~/Applications/Harbor Profiles`.
+  launchers or standalone apps, `~/Applications/Harbor Profiles`.
 
 ## Standalone apps: trade-offs
+- Computer link: the re-signed copies we tested stayed offline. Use Signed Claude for a profile that needs it.
 - Keychain: copies are signed with "Harbor Local Signing" (Harbor's own keychain, nothing added to system trust).
   macOS asks for "Claude Safe Storage" once per standalone app, and again only if the certificate is reset
   (Settings > Advanced) or signing falls back to ad-hoc.

@@ -20,9 +20,15 @@ enum Launcher {
             if let url { deliver(url, to: app) }
             return
         }
+        if p.standalone { try? ShortcutBuilder.moveLegacyStandalone(for: p) }
         let standaloneApp = Paths.standaloneURL(for: p)
-        let useStandalone = p.standalone
-            && FileManager.default.fileExists(atPath: standaloneApp.appendingPathComponent("Contents/MacOS/\(StandaloneBuilder.launcherName)").path)
+        let hasStandalone = FileManager.default.fileExists(
+            atPath: standaloneApp.appendingPathComponent("Contents/MacOS/\(StandaloneBuilder.launcherName)").path)
+        let useStandalone = p.standalone && hasStandalone
+        if p.standalone && !hasStandalone {
+            // Say which mode is launching, so the user knows the standalone app is missing.
+            store.lastError = "\(p.appDisplayName)'s standalone app is missing, so it opened in Signed Claude mode. Rebuild the standalone app to use it."
+        }
         guard useStandalone || claudeAppOrReport() != nil else { return }
         do {
             try FileManager.default.createDirectory(at: p.dataURL, withIntermediateDirectories: true,

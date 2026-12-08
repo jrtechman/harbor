@@ -9,7 +9,7 @@ extension Notification.Name {
 /// (see `WalkthroughSheet.version`), and any time from Settings → Help.
 struct WalkthroughSheet: View {
     /// Bump when the guide gains pages people who already saw it should see.
-    static let version = 2
+    static let version = 3
 
     let theme: HarborTheme
     var onClose: () -> Void
@@ -18,7 +18,11 @@ struct WalkthroughSheet: View {
 
     @AppStorage(Prefs.appearanceKey) private var appearance = 0
 
-    private enum Extra { case plain, appearance, linkRouting, folderPath }
+    /// First launch, or the guide has new pages: it has to be read to the end.
+    /// Opened again from Help, it can be closed at any point.
+    @Local private var required = !Prefs.walkthroughSeen || Prefs.walkthroughVersion < WalkthroughSheet.version
+
+    private enum Extra { case plain, appearance, linkRouting, folderPath, modeIcons, setupIcons }
 
     private struct Step {
         let symbol: String
@@ -66,13 +70,31 @@ struct WalkthroughSheet: View {
              text: "Open a profile's settings to change how it looks and launches.",
              points: ["Name and color: the color tags the profile everywhere in Harbor.",
                       "Icon: pick any square picture (PNG, JPEG, HEIC or .icns), or keep Claude's with a color badge.",
-                      "Create App: adds a launcher to ~/Applications/Harbor Profiles for Spotlight and the Dock.",
+                      "Create Launcher: adds a launcher to ~/Applications/Harbor Profiles for Spotlight, Launchpad and the Dock.",
                       "Drag profiles to reorder them. The menu bar follows."]),
+        Step(symbol: "desktopcomputer",
+             title: "Should Claude be able to use this Mac?",
+             text: "Claude can do more than chat. With the computer link, you can ask it to work on this Mac, such as opening apps, clicking and typing, even when you ask from your phone or the web.",
+             points: ["You may want it if you send Claude tasks while you're away from your desk, or want it to operate apps for you.",
+                      "You may not need it if you mostly chat and write, or share files with Claude yourself.",
+                      "It depends on your Claude plan, and a work or school organization can turn it off.",
+                      "Your answer decides which launch mode to use, on the next page."]),
         Step(symbol: "dock.rectangle",
-             title: "Give a profile its own Dock icon",
-             text: "Turn on “Standalone app” in a profile's log to give it its own name and icon in the Dock and in ⌘-Tab. It opens the right account even when Harbor isn't running.",
-             points: ["The first time it opens, macOS asks to use “Claude Safe Storage”. Choose Always Allow, not Allow, so it stays signed in.",
-                      "Harbor rebuilds it when Claude updates. If it's open, you'll see Restart to Update."]),
+             title: "Choose a launch mode",
+             text: "The launch mode decides which copy of Claude a profile opens. Set it for each profile. Both modes keep profiles separate from each other.",
+             points: ["Signed Claude (the usual choice): the original Claude app, unchanged. “Signed” means your Mac can confirm it's genuine. It can use the computer link, but its open window looks like regular Claude.",
+                      "Standalone Copy: a copy of Claude that Harbor makes for one profile, with its own name and icon, so you can tell windows apart. The computer link may not work in it.",
+                      "Not sure? Keep Signed Claude. To switch later, quit the profile and change Launch mode. It keeps using the same profile folder.",
+                      "The first time a Standalone Copy opens, macOS asks to use “Claude Safe Storage”. Choose Always Allow, not Allow."],
+             extra: .modeIcons),
+        Step(symbol: "square.on.square",
+             title: "Which setup fits you?",
+             text: "Here are three common setups, using a Work and a Personal profile as the example.",
+             points: ["Both need the computer link: use Signed Claude for both. Add each profile's launcher to the Dock and click it to switch. Their open windows share Claude's icon.",
+                      "Neither needs it, and you want to tell them apart: use Standalone Copy for both. Each open window has its own name and icon.",
+                      "Only one needs it: use Signed Claude for that one, and Standalone Copy for the other.",
+                      "A launcher is the badged icon you click to open a profile. In Signed Claude mode, the badge shows on the launcher, not on the open window."],
+             extra: .setupIcons),
         Step(symbol: "link",
              title: "Send claude:// links to the right profile",
              text: "Email sign-in links, single sign-on and shared chats open the Claude app directly, and normally all go to your regular Claude app. Turn this on and Harbor sends them to the profile you used last. If it can't tell, it asks.",
@@ -82,7 +104,7 @@ struct WalkthroughSheet: View {
              title: "Claude Code and your computer",
              text: "“Open Claude Code” starts Claude Code in Terminal, signed in as that profile's account. When Claude works with your files or screen, it goes through the profile signed in to that account.",
              points: ["Add folders in the right profile (+ › Add folder). Folders aren't shared between profiles.",
-                      "Permissions are set per app. If a profile can't see your files or screen, check System Settings › Privacy & Security for that profile's app."]),
+                      "If Claude can't see your files or screen, check System Settings › Privacy & Security. A Signed Claude profile is listed as “Claude”; a Standalone Copy has its own name."]),
         Step(symbol: "externaldrive.fill.badge.timemachine",
              title: "Menu bar, backups and settings",
              text: "Harbor lives in your menu bar too: open any profile, or all of them, from there. Closing Harbor's window doesn't quit it.",
@@ -91,6 +113,42 @@ struct WalkthroughSheet: View {
                       "Open this guide again from Settings → Help."],
              screenshot: "menu-bar.png"),
     ]
+
+    /// How two open profiles look in the Dock. nil is a Signed Claude window (Claude's own icon);
+    /// a name is a Standalone Copy with Harbor's badge. Drawn from the installed Claude's icon.
+    private func dockExample(_ title: String, _ names: [String?]) -> some View {
+        VStack(spacing: 8) {
+            Text(title).font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+            HStack(alignment: .top, spacing: 4) {
+                ForEach(Array(names.enumerated()), id: \.offset) { _, name in
+                    VStack(spacing: 4) {
+                        Image(nsImage: dockIcon(name))
+                            .resizable().frame(width: 52, height: 52)
+                        Text(name.map { "Claude \($0)" } ?? "Claude")
+                            .font(.system(size: 10)).foregroundStyle(.black.opacity(0.8))
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(width: 82)
+                }
+            }
+            .padding(.horizontal, 6).padding(.vertical, 8)
+            .background(.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 14))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): the Dock shows \(names.map { $0.map { "Claude \($0)" } ?? "Claude" }.joined(separator: " and "))")
+    }
+
+    private func dockIcon(_ name: String?) -> NSImage {
+        let claude = Paths.claudeApp
+        guard let name else {
+            return claude.map { NSWorkspace.shared.icon(forFile: $0.path) }
+                ?? NSImage(systemSymbolName: "app.fill", accessibilityDescription: nil)!
+        }
+        let sample = Profile(id: UUID(), name: name, color: name == "Work" ? .blue : .green,
+                             dataPath: "", codeConfigPath: "", createdAt: Date())
+        return ShortcutBuilder.badgedIcon(for: sample, claude: claude, size: 128)
+    }
 
     private func picture(_ s: Step, night: Bool) -> NSImage? {
         guard let name = (night ? s.nightScreenshot : nil) ?? s.screenshot,
@@ -114,6 +172,17 @@ struct WalkthroughSheet: View {
                         .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
                         .padding(.horizontal, 40).padding(.vertical, 16)
                         .accessibilityLabel("Screenshot of Harbor")
+                } else if s.extra == .modeIcons {
+                    HStack(spacing: 40) {
+                        dockExample("Signed Claude", [nil, nil])
+                        dockExample("Standalone Copy", ["Work", "Personal"])
+                    }
+                } else if s.extra == .setupIcons {
+                    HStack(spacing: 16) {
+                        dockExample("Both need the link", [nil, nil])
+                        dockExample("Neither needs it", ["Work", "Personal"])
+                        dockExample("Only one needs it", [nil, "Personal"])
+                    }
                 } else {
                     Circle().fill(.white.opacity(t.night ? 0.12 : 0.28)).frame(width: 150, height: 150)
                     Image(systemName: s.symbol)
@@ -123,7 +192,7 @@ struct WalkthroughSheet: View {
                         .accessibilityHidden(true)
                 }
             }
-            .frame(height: 220)
+            .frame(height: s.screenshot != nil ? 220 : (s.extra == .modeIcons || s.extra == .setupIcons ? 160 : 140))
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("Step \(index + 1) of \(steps.count)")
@@ -162,7 +231,7 @@ struct WalkthroughSheet: View {
                     Text("~/Library/Application Support/Harbor/Profiles")
                         .font(.system(size: 12, design: .monospaced)).foregroundStyle(t.secondary)
                         .textSelection(.enabled)
-                case .plain:
+                case .plain, .modeIcons, .setupIcons:
                     EmptyView()
                 }
                 if !s.points.isEmpty {
@@ -183,10 +252,10 @@ struct WalkthroughSheet: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
 
             HStack {
-                if last {
+                if required || last {
                     Spacer().frame(width: 60)
                 } else {
-                    Button("Skip") { onClose() }
+                    Button("Close") { onClose() }
                         .buttonStyle(.plain).foregroundStyle(t.secondary)
                         .frame(width: 60, alignment: .leading)
                 }
@@ -215,6 +284,7 @@ struct WalkthroughSheet: View {
         }
         .frame(width: 600, height: 640)
         .background(t.panel)
+        .interactiveDismissDisabled(required)
         .onAppear { linkRouting = Launcher.isLinkRouter }
     }
 }

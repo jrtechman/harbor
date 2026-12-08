@@ -213,7 +213,7 @@ struct MainView: View {
                     if let u = UsageStore.shared.summary(for: p.id) {
                         Text(u).font(.system(size: 11.5)).foregroundStyle(t.secondary)
                     }
-                    Text(p.standalone ? "Standalone" : "Shortcut").font(.system(size: 12)).foregroundStyle(t.secondary)
+                    Text(p.standalone ? "Standalone" : "Launcher").font(.system(size: 12)).foregroundStyle(t.secondary)
                     HStack(spacing: 5) {
                         Circle().fill(store.running[p.id] != nil ? t.lampOn : t.lampOff).frame(width: 7, height: 7)
                         Text(store.running[p.id] != nil ? "Under way" : "In port")
@@ -324,12 +324,12 @@ struct ProfileLog: View {
         .onAppear {
             name = profile.name
             color = profile.color
-            shortcutExists = ShortcutBuilder.exists(for: profile)
+            shortcutExists = ProfileActions.appExists(profile)
         }
         .onChange(of: profile.name) { _, new in name = new }
         .onChange(of: profile.color) { _, new in color = new }
-        .onChange(of: store.buildSteps) { _, _ in shortcutExists = ShortcutBuilder.exists(for: profile) }
-        .onChange(of: profile.standalone) { _, _ in shortcutExists = ShortcutBuilder.exists(for: profile) }
+        .onChange(of: store.buildSteps) { _, _ in shortcutExists = ProfileActions.appExists(profile) }
+        .onChange(of: profile.standalone) { _, _ in shortcutExists = ProfileActions.appExists(profile) }
     }
 
     private func commit() {
@@ -378,23 +378,26 @@ struct ProfileLog: View {
 
     private func settings(_ t: HarborTheme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            row(t, "Standalone app", subtitle: standaloneSubtitle) {
+            row(t, "Launch mode", subtitle: launchModeSubtitle) {
                 HStack(spacing: 8) {
                     if building { ProgressView().controlSize(.small) }
-                    Toggle("", isOn: Binding(
+                    Picker("", selection: Binding(
                         get: { profile.standalone },
-                        set: { on in
+                        set: { standalone in
                             let id = profile.id
-                            Task { await StandaloneManager.shared.setStandalone(on, profileID: id) }
-                        }))
-                        .labelsHidden().toggleStyle(.switch).tint(t.tint).disabled(building)
+                            Task { await StandaloneManager.shared.setStandalone(standalone, profileID: id) }
+                        })) {
+                        Text("Signed Claude").tag(false)
+                        Text("Standalone Copy").tag(true)
+                    }
+                    .labelsHidden().pickerStyle(.segmented).frame(width: 230).disabled(building)
                 }
             }
             if profile.standalone {
                 Divider().overlay(t.divider).padding(.vertical, 10)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Mac access").font(.system(size: 14, weight: .semibold)).foregroundStyle(t.text)
-                    Text("This copy is its own app to macOS, so it needs its own permission to see your Mac. Turn on \"\(profile.appDisplayName)\" in each list, then reopen it. If it isn't listed, press + and choose it from Harbor Profiles.")
+                    Text("This copy is its own app to macOS, so it needs its own permission to see your Mac. Turn on \"\(profile.appDisplayName)\" in each list, then reopen it. If it isn't listed, press + and choose it from Harbor Profiles. These permissions don't make the computer link work in a Standalone Copy; use Signed Claude for that.")
                         .font(.system(size: 12)).foregroundStyle(t.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
@@ -412,10 +415,12 @@ struct ProfileLog: View {
                     .buttonStyle(HarborButtonStyle(kind: .ghost, theme: t))
             }
             Divider().overlay(t.divider).padding(.vertical, 10)
-            row(t, "Shortcut app", subtitle: "Open from Spotlight or the Dock") {
-                Button(shortcutExists ? "Rebuild" : "Create") {
+            let standalone = profile.standalone
+            row(t, standalone ? "App Icon" : "Launcher Icon",
+                subtitle: standalone ? "The standalone app's own name and icon." : "Opens from Spotlight, Launchpad or the Dock.") {
+                Button(buildButtonTitle(standalone: standalone)) {
                     ProfileActions.buildShortcut(profile)
-                    shortcutExists = ShortcutBuilder.exists(for: profile)
+                    shortcutExists = ProfileActions.appExists(profile)
                 }
                 .buttonStyle(HarborButtonStyle(kind: .ghost, theme: t))
             }
@@ -429,10 +434,22 @@ struct ProfileLog: View {
         }
     }
 
-    private var standaloneSubtitle: String {
+    private var launchModeSubtitle: String {
         if let step = store.buildSteps[profile.id] { return step }
-        if store.staleRunning.contains(profile.id) { return "Update available: restart to update" }
-        return "Own name and Dock icon"
+        if profile.standalone {
+            if store.staleRunning.contains(profile.id) { return "Update available: restart to update" }
+            return "Its own copy of Claude, with its own name and Dock icon. Mac linking may not work."
+        }
+        return "Opens the installed Claude. Dock and ⌘Tab show Claude's name and icon. Can link to this Mac."
+    }
+
+    private func buildButtonTitle(standalone: Bool) -> String {
+        switch (standalone, shortcutExists) {
+        case (false, false): return "Create Launcher"
+        case (false, true): return "Rebuild Launcher"
+        case (true, false): return "Create Standalone App"
+        case (true, true): return "Rebuild Standalone App"
+        }
     }
 
     private func row<Control: View>(_ t: HarborTheme, _ title: String, subtitle: String,

@@ -5,7 +5,7 @@ import AppKit
 @MainActor
 enum ShortcutBuilder {
     static func url(for p: Profile) -> URL {
-        Paths.standaloneURL(for: p)
+        Paths.launcherURL(for: p)
     }
 
     static func exists(for p: Profile) -> Bool {
@@ -16,9 +16,56 @@ enum ShortcutBuilder {
         String(s.map { "/:".contains($0) ? "-" : $0 })
     }
 
+    /// Trashes the profile's launcher. The standalone copy is kept.
     static func removeShortcut(for p: Profile) {
         let u = url(for: p)
         if FileManager.default.fileExists(atPath: u.path) { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }
+    }
+
+    /// Trashes the profile's standalone copy (used when the profile is deleted or renamed).
+    static func removeStandalone(for p: Profile) {
+        let u = Paths.standaloneURL(for: p)
+        if FileManager.default.fileExists(atPath: u.path) { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }
+    }
+
+    /// Before standalone copies had their own name, they lived at the launcher's path.
+    /// Moves such a copy to its new name. It never deletes one.
+    static func moveLegacyStandalone(for p: Profile) throws {
+        let fm = FileManager.default
+        let legacy = Paths.launcherURL(for: p)
+        let marker = legacy.appendingPathComponent("Contents/MacOS/\(StandaloneBuilder.launcherName)")
+        guard fm.fileExists(atPath: marker.path) else { return }
+        // Never move an app that's open. It moves after the user quits it.
+        guard !NSWorkspace.shared.runningApplications.contains(where: {
+            $0.bundleURL.map { Paths.normalized($0.path) } == Paths.normalized(legacy.path)
+        }) else {
+            throw NSError(domain: "Harbor", code: 3, userInfo: [NSLocalizedDescriptionKey:
+                "Quit \(p.appDisplayName), then try again, so Harbor can move its standalone app."])
+        }
+        let dest = Paths.standaloneURL(for: p)
+        guard !fm.fileExists(atPath: dest.path) else {
+            throw NSError(domain: "Harbor", code: 2, userInfo: [NSLocalizedDescriptionKey:
+                "A standalone app already exists as \(dest.lastPathComponent). Move the older one out of the way, then try again."])
+        }
+        try fm.moveItem(at: legacy, to: dest)
+    }
+
+    /// Run at each launch to bring apps made by Harbor 1.x up to date: standalone copies get their
+    /// new name, and old shortcuts (which needed Harbor running) are rebuilt as launchers.
+    static func migrateOldApps(_ profiles: [Profile]) {
+        for p in profiles {
+            if p.standalone {
+                // An open copy is left alone for now; it moves once it's quit.
+                do { try moveLegacyStandalone(for: p) }
+                catch let e as NSError where e.code == 3 {}
+                catch { ProfileStore.shared.lastError = error.localizedDescription }
+                continue
+            }
+            let script = url(for: p).appendingPathComponent("Contents/MacOS/launch")
+            guard let text = try? String(contentsOf: script, encoding: .utf8), text.contains("harbor://") else { continue }
+            do { try build(for: p) }
+            catch { ProfileStore.shared.lastError = "Couldn't update \(p.appDisplayName)'s launcher: \(error.localizedDescription)" }
+        }
     }
 
     @discardableResult
@@ -30,6 +77,7 @@ enum ShortcutBuilder {
         let fm = FileManager.default
         if let old, old.name != p.name { removeShortcut(for: old) }
         let app = url(for: p)
+        try moveLegacyStandalone(for: p)
         if fm.fileExists(atPath: app.path) { try fm.removeItem(at: app) }
         let contents = app.appendingPathComponent("Contents")
         let macos = contents.appendingPathComponent("MacOS")
@@ -40,14 +88,17 @@ enum ShortcutBuilder {
         let q = Launcher.shellQuote
         let script = """
         #!/bin/sh
-        # Opens Claude Desktop with the "\(p.name.replacingOccurrences(of: "\n", with: " "))" profile (made by Harbor).
-        # Harbor brings an already-open profile forward instead of starting a second copy.
-        /usr/bin/open -g "harbor://open/\(p.id.uuidString)" 2>/dev/null && exit 0
-        # Fallback if Harbor isn't installed: start Claude only if this profile isn't running.
+        # Opens the "\(p.name.replacingOccurrences(of: "\n", with: " "))" profile in Claude (made by Harbor).
+        # Runs the installed Claude directly, so Harbor doesn't need to be open.
         DATA=\(q(p.dataPath))
-        /usr/bin/pgrep -qf -- "--user-data-dir=$DATA" && exit 0
-        mkdir -p "$DATA"
-        exec /usr/bin/open -n -a \(q(claude.path)) --args "--user-data-dir=$DATA"
+        CLAUDE=\(q(claude.path))
+        PID=$(/usr/bin/pgrep -f "MacOS/Claude --user-data-dir=$DATA" | /usr/bin/head -n 1)
+        if [ -n "$PID" ]; then
+          /usr/bin/osascript -e "tell application \\"System Events\\" to set frontmost of (first process whose unix id is $PID) to true"
+          exit 0
+        fi
+        /bin/mkdir -p "$DATA"
+        exec /usr/bin/open -n -a "$CLAUDE" --args "--user-data-dir=$DATA"
 
         """
         let exe = macos.appendingPathComponent("launch")
