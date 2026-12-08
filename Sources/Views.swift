@@ -224,7 +224,7 @@ struct ProfileDetail: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Text(profile.standalone
-                                 ? "The standalone app in ~/Applications/Harbor Profiles, with this profile's own name and icon."
+                                 ? "The standalone app in ~/Applications/Harbor Profiles/Standalone, with this profile's own name and icon."
                                  : "A launcher in ~/Applications/Harbor Profiles, to open this profile from Spotlight, Launchpad or the Dock.")
                                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             Spacer()

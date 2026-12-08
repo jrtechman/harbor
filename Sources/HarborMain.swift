@@ -397,7 +397,7 @@ struct ProfileLog: View {
                 Divider().overlay(t.divider).padding(.vertical, 10)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Mac access").font(.system(size: 14, weight: .semibold)).foregroundStyle(t.text)
-                    Text("This copy is its own app to macOS, so it needs its own permission to see your Mac. Turn on \"\(profile.appDisplayName)\" in each list, then reopen it. If it isn't listed, press + and choose it from Harbor Profiles. These permissions don't make the computer link work in a Standalone Copy; use Signed Claude for that.")
+                    Text("This copy is its own app to macOS, so it needs its own permission to see your Mac. Turn on \"\(profile.appDisplayName)\" in each list, then reopen it. If it isn't listed, press + and choose it from Harbor Profiles › Standalone. These permissions don't make the computer link work in a Standalone Copy; use Signed Claude for that.")
                         .font(.system(size: 12)).foregroundStyle(t.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {

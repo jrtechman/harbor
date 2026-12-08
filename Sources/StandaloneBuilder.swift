@@ -111,6 +111,7 @@ enum StandaloneBuilder {
 
         // Swap in atomically.
         i.progress("Finishing…")
+        try fm.createDirectory(at: i.destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         if fm.fileExists(atPath: i.destination.path) {
             _ = try fm.replaceItemAt(i.destination, withItemAt: tmp)
         } else {

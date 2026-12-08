@@ -63,6 +63,9 @@ universal app (Apple silicon and Intel) for macOS 14 or later.
 
 Quit a profile before switching its mode. Both modes use the same profile folder.
 
+Each profile has one app that matches its mode: a launcher in `~/Applications/Harbor Profiles`, or a
+standalone copy in `~/Applications/Harbor Profiles/Standalone`.
+
 ## Telling profiles apart with icons
 
 Pick one of nine badge colors for a profile, or use your own image (PNG, JPEG, HEIC or `.icns`) from

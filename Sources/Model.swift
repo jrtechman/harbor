@@ -81,9 +81,11 @@ enum Paths {
         shortcutsFolder.appendingPathComponent(safeName(p.appDisplayName) + ".app", isDirectory: true)
     }
 
-    /// A profile's standalone copy. Its own name, so it can sit beside the launcher.
+    static var standaloneFolder: URL { shortcutsFolder.appendingPathComponent("Standalone", isDirectory: true) }
+
+    /// A profile's standalone copy. In its own folder so it keeps the plain "Claude <Name>" name.
     static func standaloneURL(for p: Profile) -> URL {
-        shortcutsFolder.appendingPathComponent(safeName(p.appDisplayName) + " (Standalone).app", isDirectory: true)
+        standaloneFolder.appendingPathComponent(safeName(p.appDisplayName) + ".app", isDirectory: true)
     }
 
     static let claudeBundleID = "com.anthropic.claudefordesktop"

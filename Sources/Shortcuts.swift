@@ -16,51 +16,75 @@ enum ShortcutBuilder {
         String(s.map { "/:".contains($0) ? "-" : $0 })
     }
 
-    /// Trashes the profile's launcher. The standalone copy is kept.
+    /// Trashes the profile's launcher. Never touches a standalone copy.
     static func removeShortcut(for p: Profile) {
         let u = url(for: p)
-        if FileManager.default.fileExists(atPath: u.path) { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }
+        guard !isStandaloneCopy(u), FileManager.default.fileExists(atPath: u.path) else { return }
+        try? FileManager.default.trashItem(at: u, resultingItemURL: nil)
     }
 
-    /// Trashes the profile's standalone copy (used when the profile is deleted or renamed).
+    /// Trashes the profile's standalone copy, wherever Harbor has put it. An open one is left alone.
     static func removeStandalone(for p: Profile) {
-        let u = Paths.standaloneURL(for: p)
-        if FileManager.default.fileExists(atPath: u.path) { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }
+        for u in [Paths.standaloneURL(for: p)] + oldStandaloneURLs(for: p)
+        where FileManager.default.fileExists(atPath: u.path) && !isRunning(u) {
+            try? FileManager.default.trashItem(at: u, resultingItemURL: nil)
+        }
     }
 
-    /// Before standalone copies had their own name, they lived at the launcher's path.
-    /// Moves such a copy to its new name. It never deletes one.
+    static func isStandaloneCopy(_ app: URL) -> Bool {
+        FileManager.default.fileExists(atPath: app.appendingPathComponent("Contents/MacOS/\(StandaloneBuilder.launcherName)").path)
+    }
+
+    private static func isRunning(_ app: URL) -> Bool {
+        NSWorkspace.shared.runningApplications.contains {
+            $0.bundleURL.map { Paths.normalized($0.path) } == Paths.normalized(app.path)
+        }
+    }
+
+    /// Standalone copies in places Harbor used before: 2.0 added " (Standalone)" to the name,
+    /// and 1.x used the launcher's path.
+    static func oldStandaloneURLs(for p: Profile) -> [URL] {
+        let suffixed = Paths.shortcutsFolder.appendingPathComponent(
+            Paths.safeName(p.appDisplayName) + " (Standalone).app", isDirectory: true)
+        return [suffixed, Paths.launcherURL(for: p)].filter { isStandaloneCopy($0) }
+    }
+
+    /// Moves an older standalone copy to where it belongs now. If one is already there,
+    /// the older copy goes to the Trash.
     static func moveLegacyStandalone(for p: Profile) throws {
         let fm = FileManager.default
-        let legacy = Paths.launcherURL(for: p)
-        let marker = legacy.appendingPathComponent("Contents/MacOS/\(StandaloneBuilder.launcherName)")
-        guard fm.fileExists(atPath: marker.path) else { return }
-        // Never move an app that's open. It moves after the user quits it.
-        guard !NSWorkspace.shared.runningApplications.contains(where: {
-            $0.bundleURL.map { Paths.normalized($0.path) } == Paths.normalized(legacy.path)
-        }) else {
-            throw NSError(domain: "Harbor", code: 3, userInfo: [NSLocalizedDescriptionKey:
-                "Quit \(p.appDisplayName), then try again, so Harbor can move its standalone app."])
+        for old in oldStandaloneURLs(for: p) {
+            // Never move an app that's open. It moves after the user quits it.
+            guard !isRunning(old) else {
+                throw NSError(domain: "Harbor", code: 3, userInfo: [NSLocalizedDescriptionKey:
+                    "Quit \(p.appDisplayName), then try again, so Harbor can move its standalone app."])
+            }
+            let dest = Paths.standaloneURL(for: p)
+            if fm.fileExists(atPath: dest.path) {
+                try fm.trashItem(at: old, resultingItemURL: nil)
+            } else {
+                try fm.createDirectory(at: Paths.standaloneFolder, withIntermediateDirectories: true)
+                try fm.moveItem(at: old, to: dest)
+                NSWorkspace.shared.noteFileSystemChanged(dest.path)
+            }
         }
-        let dest = Paths.standaloneURL(for: p)
-        guard !fm.fileExists(atPath: dest.path) else {
-            throw NSError(domain: "Harbor", code: 2, userInfo: [NSLocalizedDescriptionKey:
-                "A standalone app already exists as \(dest.lastPathComponent). Move the older one out of the way, then try again."])
-        }
-        try fm.moveItem(at: legacy, to: dest)
     }
 
-    /// Run at each launch to bring apps made by Harbor 1.x up to date: standalone copies get their
-    /// new name, and old shortcuts (which needed Harbor running) are rebuilt as launchers.
+    /// Run at each launch to bring apps from earlier versions up to date, leaving each profile
+    /// with one app that matches its launch mode.
     static func migrateOldApps(_ profiles: [Profile]) {
+        let fm = FileManager.default
         for p in profiles {
             if p.standalone {
                 // An open copy is left alone for now; it moves once it's quit.
                 do { try moveLegacyStandalone(for: p) }
                 catch let e as NSError where e.code == 3 {}
                 catch { ProfileStore.shared.lastError = error.localizedDescription }
+                if fm.fileExists(atPath: Paths.standaloneURL(for: p).path) { removeShortcut(for: p) }
                 continue
             }
+            guard exists(for: p), !isStandaloneCopy(url(for: p)) else { continue }
+            removeStandalone(for: p)
             let script = url(for: p).appendingPathComponent("Contents/MacOS/launch")
             guard let text = try? String(contentsOf: script, encoding: .utf8), text.contains("harbor://") else { continue }
             do { try build(for: p) }

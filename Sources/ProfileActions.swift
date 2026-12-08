@@ -27,7 +27,9 @@ enum ProfileActions {
     /// Whether the app for the profile's current launch mode exists.
     static func appExists(_ p: Profile) -> Bool {
         p.standalone
+            // A copy still waiting to be moved from an old location counts too.
             ? FileManager.default.fileExists(atPath: Paths.standaloneURL(for: p).path)
+                || !ShortcutBuilder.oldStandaloneURLs(for: p).isEmpty
             : ShortcutBuilder.exists(for: p)
     }
 

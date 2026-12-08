@@ -142,12 +142,14 @@ final class StandaloneManager {
         } else {
             var q = p
             q.standalone = false
-            // Keep a standalone copy still at the old name; only the launcher is replaced.
             try? ShortcutBuilder.moveLegacyStandalone(for: p)
-            ShortcutBuilder.removeShortcut(for: p)
             store.update(q)
             store.staleRunning.remove(p.id)
-            do { try ShortcutBuilder.build(for: q) }
+            // The standalone copy goes only once the launcher is in place.
+            do {
+                try ShortcutBuilder.build(for: q)
+                ShortcutBuilder.removeStandalone(for: q)
+            }
             catch { store.lastError = "Couldn't restore the shortcut app: \(error.localizedDescription)" }
         }
     }
@@ -213,6 +215,8 @@ final class StandaloneManager {
                 try StandaloneBuilder.build(input)
             }.value
             if let old, old.name != p.name { ShortcutBuilder.removeStandalone(for: old) }
+            // One app per profile: the launcher goes while the profile is a standalone copy.
+            ShortcutBuilder.removeShortcut(for: p)
             NSWorkspace.shared.noteFileSystemChanged(input.destination.path)
             failedAuto[p.id] = nil
             store.staleRunning.remove(p.id)
@@ -301,7 +305,11 @@ final class StandaloneManager {
         guard let claude = Paths.claudeApp, let version = StandaloneBuilder.sourceVersion(of: claude) else { return }
         store.refreshRunning()
         for p in store.profiles where p.standalone {
-            if store.running[p.id] == nil { try? ShortcutBuilder.moveLegacyStandalone(for: p) }
+            if store.running[p.id] == nil {
+                try? ShortcutBuilder.moveLegacyStandalone(for: p)
+            } else if !ShortcutBuilder.oldStandaloneURLs(for: p).isEmpty {
+                continue // Open from its old place: it moves after it's quit.
+            }
             guard store.buildSteps[p.id] == nil, StandaloneBuilder.isStale(p, claudeVersion: version) else {
                 store.staleRunning.remove(p.id)
                 continue
