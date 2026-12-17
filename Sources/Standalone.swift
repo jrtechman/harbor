@@ -29,6 +29,7 @@ enum Prefs {
     static var autoBackup: Bool { UserDefaults.standard.object(forKey: autoBackupKey) as? Bool ?? true }
     /// Whether the usage feature shows anywhere in the app.
     static let usageEnabled = true
+    static let showMenuBarPercentKey = "showMenuBarPercent"
     static let menuBarFollowKey = "menuBarFollow"
     /// Whose usage the menu bar shows: 0 = the account closest to running out, 1 = the profile used last.
     static var menuBarFollow: Int { UserDefaults.standard.integer(forKey: menuBarFollowKey) }

@@ -9,6 +9,7 @@ struct HarborApp: App {
     @ObservedObject private var usage = UsageStore.shared
     @AppStorage(Prefs.showMenuBarKey) private var showMenuBar = true
     @AppStorage(Prefs.showUsageKey) private var showUsage = true
+    @AppStorage(Prefs.showMenuBarPercentKey) private var showPercent = true
 
     var body: some Scene {
         Window("Harbor", id: "main") {
@@ -31,7 +32,7 @@ struct HarborApp: App {
             HStack(spacing: 4) {
                 if let reading {
                     Image(nsImage: UsageMeterIcon.image(session: reading.session, week: reading.week))
-                    if let v = reading.value {
+                    if showPercent, let v = reading.value {
                         Text("\(Int(v.rounded()))% left").monospacedDigit()
                     }
                 } else {
@@ -58,6 +59,7 @@ struct AdvancedSettings: View {
     @AppStorage(Prefs.hideDockKey) private var hideDock = false
     @AppStorage(Prefs.showUsageKey) private var showUsage = true
     @AppStorage(Prefs.officialUsageKey) private var officialUsage = true
+    @AppStorage(Prefs.showMenuBarPercentKey) private var showPercent = true
     @AppStorage(Prefs.menuBarFollowKey) private var menuBarFollow = 0
     @AppStorage(Prefs.menuBarMetricKey) private var menuBarMetric = 0
     @AppStorage(Prefs.sessionLimitKey) private var sessionLimit = 0
@@ -133,14 +135,16 @@ struct AdvancedSettings: View {
                     Text("The Dock icon can only be hidden while the menu bar icon is on, so you can always reach Harbor. Turning the menu bar icon off brings the Dock icon back.")
                         .font(.caption).foregroundStyle(.secondary)
                     if Prefs.usageEnabled {
-                    Toggle("Show usage in the menu bar", isOn: $showUsage)
+                    Toggle("Show the usage meter in the menu bar", isOn: $showUsage)
                         .disabled(!showMenuBar)
+                    Toggle("Show the percentage next to the meter", isOn: $showPercent)
+                        .disabled(!showMenuBar || !showUsage)
                     Picker("Menu bar follows", selection: $menuBarFollow) {
                         Text("The account closest to running out").tag(0)
                         Text("The profile you used last").tag(1)
                     }
                     .disabled(!showMenuBar || !showUsage)
-                    Picker("Percentage left", selection: $menuBarMetric) {
+                    Picker("Measure", selection: $menuBarMetric) {
                         Text("Whichever is lower").tag(0)
                         Text("Session (5 hours)").tag(1)
                         Text("Week").tag(2)

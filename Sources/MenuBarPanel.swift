@@ -60,6 +60,7 @@ struct MenuBarPanel: View {
     @Environment(\.colorScheme) private var scheme
     @ObservedObject private var usage = UsageStore.shared
     @ObservedObject private var backups = BackupManager.shared
+    @AppStorage(Prefs.showMenuBarPercentKey) private var showPercent = true
 
     var body: some View {
         let t = HarborTheme(scheme)
@@ -98,7 +99,7 @@ struct MenuBarPanel: View {
             Rectangle().fill(t.divider).frame(height: 1)
             footer(t)
         }
-        .frame(width: 340)
+        .frame(width: 360)
         .background(t.window)
     }
 
@@ -138,6 +139,8 @@ struct MenuBarPanel: View {
             .disabled(backups.running)
             Spacer()
             Menu {
+                Toggle("Show Percentage in Menu Bar", isOn: $showPercent)
+                Divider()
                 Button("Get Started Guide…") {
                     openWindow(id: "main")
                     NSApp.activate(ignoringOtherApps: true)
@@ -178,9 +181,18 @@ struct MenuBarPanel: View {
 
     private func footerButton(_ t: HarborTheme, _ title: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: symbol).font(.system(size: 12, weight: .medium))
+            HStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 12, weight: .medium))
+                Text(title).font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1).fixedSize()
+            }
+            .foregroundStyle(t.text)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .overlay(RoundedRectangle(cornerRadius: 9).stroke(t.fieldStroke, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 9))
         }
-        .buttonStyle(HarborButtonStyle(kind: .ghost, theme: t))
+        .buttonStyle(.plain)
+        .fixedSize()
     }
 
     /// The panel stays up after a click unless it's closed; opening something should put it away.
