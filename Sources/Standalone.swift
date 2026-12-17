@@ -27,8 +27,11 @@ enum Prefs {
     static var backupKeep: Int { let n = UserDefaults.standard.integer(forKey: backupKeepKey); return n > 0 ? n : 14 }
     /// Daily automatic backups. On by default.
     static var autoBackup: Bool { UserDefaults.standard.object(forKey: autoBackupKey) as? Bool ?? true }
-    /// Whether the usage feature shows anywhere in the app. Off for now; the code stays for later.
-    static let usageEnabled = false
+    /// Whether the usage feature shows anywhere in the app.
+    static let usageEnabled = true
+    static let officialUsageKey = "officialUsage"
+    /// Ask Anthropic for each account's real usage with that profile's own sign-in. On by default.
+    static var officialUsage: Bool { UserDefaults.standard.object(forKey: officialUsageKey) as? Bool ?? true }
     static let usageSetupShownKey = "usageSetupShown"
     /// Whether the one-time "set up usage" prompt has been shown.
     static var usageSetupShown: Bool {

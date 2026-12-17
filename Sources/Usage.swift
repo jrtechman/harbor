@@ -193,16 +193,105 @@ final class UsageStore: ObservableObject {
     /// Keyed by profile id string, or "main" for the regular Claude app.
     @Published private(set) var snapshots: [String: UsageSnapshot] = [:]
     @Published private(set) var refreshing = false
+    /// What Anthropic says for each account, keyed like `snapshots`. This is what Harbor shows.
+    /// The local estimate (`snapshots`) only adds the per-day Claude Code chart.
+    @Published private(set) var official: [String: OfficialUsage] = [:]
     private var timer: Timer?
+    private var liveTimer: Timer?
+    private var liveRunning = false
+    private let live = LiveUsageFetcher()
+    /// For each key whose data folder is signed in as the same Claude account as another, the others' names.
+    /// Never right: each profile should be a different account. It happens when a claude:// sign-in link
+    /// reaches the wrong open Claude window, and it makes the two sign each other out.
+    /// (The check is the one claude-multiprofile's `doctor` makes.)
+    @Published private(set) var sameAccount: [String: [String]] = [:]
+    private static let explainedKey = "officialUsageExplained"
+
+    /// The regular Claude app's data folder.
+    static var mainDataFolder: URL {
+        Paths.home.appendingPathComponent("Library/Application Support/Claude", isDirectory: true)
+    }
 
     func start() {
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
+            Task { @MainActor in self?.refreshEstimate() }
+        }
+        // The fetcher asks each account at most every two minutes; this just gives it the chance.
+        liveTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refreshLive() }
         }
     }
 
+    /// Asks Anthropic again (now, for the Refresh button) and recounts the local estimate.
     func refresh() {
+        refreshLive(force: true)
+        refreshEstimate()
+    }
+
+    /// Asks Anthropic for each account's usage, with each profile's own Claude sign-in.
+    func refreshLive(force: Bool = false) {
+        checkSameAccount()
+        guard Prefs.officialUsage, !liveRunning else { return }
+        // The first time, say why macOS is about to ask about the keychain. The next tick (within a minute) asks.
+        if !UserDefaults.standard.bool(forKey: Self.explainedKey) {
+            UserDefaults.standard.set(true, forKey: Self.explainedKey)
+            ProfileStore.shared.notice = "Harbor now shows each account's real usage from Anthropic. In a moment, macOS will ask to let Harbor use \"Claude Safe Storage\" in your keychain. Choose Always Allow. You can turn this off in Settings → Advanced."
+            return
+        }
+        liveRunning = true
+        var targets: [(key: String, folder: URL)] = [(Self.mainKey, Self.mainDataFolder)]
+        targets += ProfileStore.shared.profiles.map { (key: $0.id.uuidString, folder: $0.dataURL) }
+        let fetcher = live
+        Task {
+            var result = official
+            for target in targets {
+                if let u = await fetcher.usage(key: target.key, dataFolder: target.folder, force: force) {
+                    result[target.key] = u
+                }
+            }
+            let keys = Set(targets.map { $0.key })
+            official = result.filter { keys.contains($0.key) }
+            liveRunning = false
+        }
+    }
+
+    private func checkSameAccount() {
+        var seats: [(key: String, name: String, folder: URL)] = [(Self.mainKey, "the regular Claude app", Self.mainDataFolder)]
+        seats += ProfileStore.shared.profiles.map { (key: $0.id.uuidString, name: $0.appDisplayName, folder: $0.dataURL) }
+        var byAccount: [String: [(key: String, name: String)]] = [:]
+        for seat in seats {
+            guard let id = ClaudeSignIn.accountID(dataFolder: seat.folder) else { continue }
+            byAccount[id, default: []].append((key: seat.key, name: seat.name))
+        }
+        var result: [String: [String]] = [:]
+        for group in byAccount.values where group.count > 1 {
+            for seat in group {
+                result[seat.key] = group.filter { $0.key != seat.key }.map { $0.name }
+            }
+        }
+        if result != sameAccount { sameAccount = result }
+    }
+
+    /// What to show on a profile signed in as the same account as another.
+    static func sameAccountText(_ others: [String]) -> String {
+        "Signed in to the same Claude account as \(others.joined(separator: " and ")), so they'll keep signing each other out. To fix it: quit every Claude window, open only this profile, sign out, and sign back in with the account this profile should use."
+    }
+
+    /// Called when "Get usage from Anthropic" is turned on or off in Settings.
+    func officialUsageChanged(_ on: Bool) {
+        if on {
+            let fetcher = live
+            Task {
+                await fetcher.resetKeychainRefusal()
+                refreshLive(force: true)
+            }
+        } else {
+            official = [:]
+        }
+    }
+
+    private func refreshEstimate() {
         guard !refreshing else { return }
         refreshing = true
         let home = Paths.home
@@ -244,26 +333,47 @@ final class UsageStore: ObservableObject {
 
     func summary(for id: UUID) -> String? { summary(key: id.uuidString) }
 
-    /// "Session 72% · resets 38 min · Week 16%". Only percentages: nothing is shown until there's a limit to measure against.
+    /// "Session 72% · resets 38 min · Week 16%", from Anthropic's own numbers. Nil until Anthropic has answered.
     func summary(key: String) -> String? {
-        guard let s = snapshots[key], s.weekTokens > 0 || s.sessionTokens > 0 else { return nil }
+        guard let o = official[key] else { return nil }
         var parts: [String] = []
-        if let f = s.sessionFraction {
-            if let r = s.sessionResets {
-                parts.append("Session \(Int((f * 100).rounded()))%")
-                parts.append("resets \(Self.relative(r))")
-            } else {
-                parts.append("No active session")
-            }
+        if let s = o.session {
+            parts.append("Session \(Int(s.percent.rounded()))%")
+            if let r = s.resetsAt { parts.append("resets \(Self.relative(r))") }
+        } else {
+            parts.append("Session 0%")
         }
-        if let f = s.weekFraction { parts.append("Week \(Int((f * 100).rounded()))%") }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        if let w = o.week { parts.append("Week \(Int(w.percent.rounded()))%") }
+        return parts.joined(separator: " · ")
     }
 
-    /// True when there is usage to show but no limit yet to turn it into a percentage.
-    func needsSetup(key: String) -> Bool {
-        guard let s = snapshots[key], s.weekTokens > 0 || s.sessionTokens > 0 else { return false }
-        return s.sessionFraction == nil || s.weekFraction == nil
+    /// The official numbers need no setup, so the old "match Claude's numbers" prompt never shows.
+    func needsSetup(key: String) -> Bool { false }
+
+    /// Shown where an account has no numbers yet.
+    static var noUsageText: String {
+        Prefs.officialUsage
+            ? "Usage shows up once this profile has been opened and signed in. If macOS asked about \"Claude Safe Storage\", choose Always Allow."
+            : "Turn on \"Get usage from Anthropic\" in Settings → Advanced to see this account's usage."
+    }
+
+    /// "$12.40 of $50.00 extra usage".
+    static func money(_ e: OfficialUsage.Extra) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .currency
+        f.currencyCode = e.currency
+        let used = f.string(from: NSNumber(value: e.used)) ?? String(format: "%.2f", e.used)
+        guard let limit = e.limit else { return "\(used) spent" }
+        return "\(used) of \(f.string(from: NSNumber(value: limit)) ?? String(format: "%.2f", limit))"
+    }
+
+    /// "just now", "4 min ago", "2h ago".
+    static func ago(_ date: Date) -> String {
+        let secs = Int(-date.timeIntervalSinceNow)
+        if secs < 60 { return "just now" }
+        if secs < 3600 { return "\(secs / 60) min ago" }
+        if secs < 86400 { return "\(secs / 3600)h ago" }
+        return "\(secs / 86400)d ago"
     }
 
     /// Works out the limits so Harbor's percentages match what Claude's own usage page shows right now.
@@ -298,13 +408,15 @@ final class UsageStore: ObservableObject {
         return notes.isEmpty ? "Enter a percentage from 1 to 100 for the session, the week, or both." : notes.joined(separator: " ")
     }
 
-    /// "55% left" for the menu bar title, from the profile most recently in front (or the regular app).
+    /// "55% left" for the menu bar title: the 5-hour session of the profile most recently in front, or the regular app.
     func menuBarTitle(for id: UUID?) -> String? {
-        if let id, let p = snapshots[id.uuidString]?.sessionLeftPercent, snapshots[id.uuidString]?.sessionResets != nil {
-            return "\(p)% left"
+        func left(_ key: String) -> String? {
+            guard let o = official[key] else { return nil }
+            let used = o.session?.percent ?? 0
+            return "\(max(0, min(100, Int((100 - used).rounded()))))% left"
         }
-        if let s = snapshots[Self.mainKey], s.sessionResets != nil, let p = s.sessionLeftPercent { return "\(p)% left" }
-        return nil
+        if let id, let title = left(id.uuidString) { return title }
+        return left(Self.mainKey)
     }
 
     static func compact(_ n: Int) -> String {

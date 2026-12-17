@@ -50,6 +50,16 @@ universal app (Apple silicon and Intel) for macOS 14 or later.
 
 - Choose a **launch mode** for each profile (see below)
 
+- **Usage from Anthropic**: the menu bar shows how much of the current 5-hour limit is left, and each profile shows
+  its session, weekly and per-model limits and extra usage, the same numbers Claude's own usage page shows (chats,
+  Claude Code and other devices included). Harbor asks Anthropic's usage endpoint with each profile's own Claude
+  sign-in, at most every two minutes, and never refreshes or saves a token. macOS asks once to let Harbor use
+  "Claude Safe Storage" in your keychain: choose Always Allow. Turn it off in Settings → Advanced.
+
+- **Same-account warning**: if two profiles (or a profile and the regular Claude app) end up signed in to the same
+  Claude account, which happens when a `claude://` sign-in link reaches the wrong open Claude window, the profile
+  shows a warning and how to fix it. Two windows on one account keep signing each other out.
+
 - "Import…" copies the Code tab's chat list from the regular Claude app into a profile (preview first, undoable).
   Permissions, connector settings and cached prompts are removed from each copy; nothing in the regular app changes.
 
@@ -119,3 +129,7 @@ Apple Developer ID or notarized. Anyone who receives it must approve it once the
 (right-click Open, or System Settings > Privacy & Security > Open Anyway). The disk image includes a
 "Read me first.txt" that explains this. Signing with a Developer ID and notarizing it would remove
 that step.
+
+## Credits
+The usage reader is adapted from [agent-profiles](https://github.com/ajipurn/agent-profiles) by Aji Purnomo
+(MIT License). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

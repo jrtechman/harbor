@@ -166,36 +166,51 @@ struct ProfileDetail: View {
                 }
 
                 if Prefs.usageEnabled {
-                GroupBox("Usage (estimate)") {
+                GroupBox("Usage") {
                     VStack(alignment: .leading, spacing: 10) {
-                        if let s = usage.snapshots[profile.id.uuidString], s.weekTokens > 0 || s.sessionTokens > 0 {
-                            if s.sessionResets != nil {
-                                HStack {
-                                    Text("Session (5 hours)")
-                                    Spacer()
-                                    Text(s.sessionFraction.map { "\(Int(($0 * 100).rounded()))% used" } ?? "Not set up")
-                                        .foregroundStyle(.secondary)
-                                }
-                                if let f = s.sessionFraction { ProgressView(value: f) }
-                                if let r = s.sessionResets {
-                                    Text("Resets in \(UsageStore.relative(r))").font(.caption).foregroundStyle(.secondary)
-                                }
-                            } else {
-                                Text("No active 5-hour session.").foregroundStyle(.secondary)
+                        if let others = usage.sameAccount[profile.id.uuidString] {
+                            Label(UsageStore.sameAccountText(others), systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let o = usage.official[profile.id.uuidString] {
+                            HStack {
+                                Text("Session (5 hours)")
+                                Spacer()
+                                Text(o.session?.usedText ?? "0% used").foregroundStyle(.secondary)
+                            }
+                            ProgressView(value: o.session?.fraction ?? 0)
+                            if let r = o.session?.resetsAt {
+                                Text("Resets in \(UsageStore.relative(r))").font(.caption).foregroundStyle(.secondary)
                             }
                             HStack {
                                 Text("This week")
                                 Spacer()
-                                Text(s.weekFraction.map { "\(Int(($0 * 100).rounded()))% used" } ?? "Not set up").foregroundStyle(.secondary)
+                                Text(o.week?.usedText ?? "0% used").foregroundStyle(.secondary)
+                            }
+                            ProgressView(value: o.week?.fraction ?? 0)
+                            ForEach(o.scoped, id: \.name) { s in
+                                HStack {
+                                    Text("\(s.name) this week")
+                                    Spacer()
+                                    Text(s.window.current ? s.window.usedText : "0% used").foregroundStyle(.secondary)
+                                }
+                            }
+                            if let e = o.extra {
+                                HStack {
+                                    Text("Extra usage")
+                                    Spacer()
+                                    Text(UsageStore.money(e)).foregroundStyle(.secondary)
+                                }
                             }
                         } else {
-                            Text("No Claude Code activity found for this profile yet.").foregroundStyle(.secondary)
+                            Text(UsageStore.noUsageText).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         HStack {
-                            Text("Counted from this profile's Claude Code logs on this Mac. It doesn't include chats in the Claude app or on claude.ai.")
+                            Text("From Anthropic, with this profile's own sign-in. Includes chats, Claude Code and other devices.")
                                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             Spacer()
-                            Button("Refresh") { usage.refresh() }.disabled(usage.refreshing)
+                            Button("Refresh") { usage.refresh() }
                         }
                     }.padding(6)
                 }

@@ -467,44 +467,65 @@ struct ProfileLog: View {
     // MARK: Usage
 
     private func usageColumn(_ t: HarborTheme) -> some View {
-        let s = usage.snapshots[profile.id.uuidString]
-        let hasData = (s?.weekTokens ?? 0) > 0 || (s?.sessionTokens ?? 0) > 0
-        let needsSetup = hasData && (s?.sessionFraction == nil || s?.weekFraction == nil)
+        let o = usage.official[profile.id.uuidString]
+        let est = usage.snapshots[profile.id.uuidString]
         return HStack(alignment: .top, spacing: 16) {
-            TideTube(theme: t, fraction: hasData ? (s?.sessionFraction ?? 0) : 0)
+            TideTube(theme: t, fraction: o?.session?.fraction ?? 0)
                 .frame(width: 44, height: 150)
             VStack(alignment: .leading, spacing: 8) {
-                Text("SESSION TIDE (EST.)").font(.system(size: 11, weight: .semibold)).tracking(1.2)
+                if let others = usage.sameAccount[profile.id.uuidString] {
+                    Label(UsageStore.sameAccountText(others), systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 11.5)).foregroundStyle(t.accent)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("SESSION TIDE").font(.system(size: 11, weight: .semibold)).tracking(1.2)
                     .foregroundStyle(t.secondary)
-                if let s, hasData {
-                    Text(bigReadout(s)).font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(t.text)
+                if let o {
+                    Text(o.session?.usedText ?? "0% used")
+                        .font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(t.text)
                         .lineLimit(1).minimumScaleFactor(0.7)
-                    Text(s.sessionResets.map { "Resets in \(UsageStore.relative($0))" } ?? "No active 5-hour session")
+                    Text(o.session?.resetsAt.map { "Resets in \(UsageStore.relative($0))" } ?? "No active 5-hour session")
                         .font(.system(size: 12)).foregroundStyle(t.secondary)
-                    HStack {
-                        Text("THIS WEEK").font(.system(size: 11, weight: .semibold)).tracking(1.2).foregroundStyle(t.secondary)
-                        Spacer()
-                        Text(s.weekFraction.map { "\(Int(($0 * 100).rounded()))% used" } ?? "Not set up")
-                            .font(.system(size: 13, weight: .semibold)).foregroundStyle(t.text)
+                    usageLine(t, "THIS WEEK", o.week?.usedText ?? "0% used")
+                        .padding(.top, 4)
+                    if let r = o.week?.resetsAt {
+                        Text("Week resets in \(UsageStore.relative(r))")
+                            .font(.system(size: 11)).foregroundStyle(t.secondary)
                     }
-                    .padding(.top, 4)
-                    DayBars(theme: t, days: s.dayTokens).frame(height: 34)
-                    if needsSetup { setupForm(t) }
+                    ForEach(o.scoped, id: \.name) { s in
+                        usageLine(t, "\(s.name.uppercased()) THIS WEEK", s.window.current ? s.window.usedText : "0% used")
+                    }
+                    if let e = o.extra {
+                        usageLine(t, "EXTRA USAGE", UsageStore.money(e))
+                    }
+                    if let est, est.weekTokens > 0, !est.dayTokens.isEmpty {
+                        DayBars(theme: t, days: est.dayTokens).frame(height: 34)
+                            .help("Claude Code tokens per day on this Mac, last 7 days")
+                    }
                 } else {
-                    Text("No Claude Code activity found for this profile yet. Sessions started in its Code tab show up here.")
+                    Text(UsageStore.noUsageText)
                         .font(.system(size: 12.5)).foregroundStyle(t.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
-                    Text("Estimated from Claude Code on this Mac.")
+                    Text(o.map { "From Anthropic, updated \(UsageStore.ago($0.asOf))." } ?? "From Anthropic.")
                         .font(.system(size: 11)).foregroundStyle(t.secondary)
                     Button { usage.refresh() } label: { Image(systemName: "arrow.clockwise") }
                         .buttonStyle(.plain).foregroundStyle(t.secondary)
-                        .disabled(usage.refreshing).help("Refresh usage")
+                        .help("Refresh usage")
                         .accessibilityLabel("Refresh usage")
                 }
             }
+        }
+    }
+
+    private func usageLine(_ t: HarborTheme, _ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label).font(.system(size: 11, weight: .semibold)).tracking(1.2).foregroundStyle(t.secondary)
+                .lineLimit(1)
+            Spacer()
+            Text(value).font(.system(size: 13, weight: .semibold)).foregroundStyle(t.text)
         }
     }
 

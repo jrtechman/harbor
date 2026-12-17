@@ -51,6 +51,7 @@ struct AdvancedSettings: View {
     @AppStorage(Prefs.showMenuBarKey) private var showMenuBar = true
     @AppStorage(Prefs.hideDockKey) private var hideDock = false
     @AppStorage(Prefs.showUsageKey) private var showUsage = true
+    @AppStorage(Prefs.officialUsageKey) private var officialUsage = true
     @AppStorage(Prefs.sessionLimitKey) private var sessionLimit = 0
     @AppStorage(Prefs.weekLimitKey) private var weekLimit = 0
     @Local private var sessionPct = ""
@@ -126,30 +127,8 @@ struct AdvancedSettings: View {
                     if Prefs.usageEnabled {
                     Toggle("Show usage in the menu bar", isOn: $showUsage)
                         .disabled(!showMenuBar)
-                    LabeledContent("Session limit") {
-                        TextField("Session limit", value: $sessionLimit, format: .number, prompt: Text("0 = automatic"))
-                            .labelsHidden()
-                            .textFieldStyle(.roundedBorder).frame(width: 130)
-                            .multilineTextAlignment(.trailing)
-                    }
-                    LabeledContent("Week limit") {
-                        TextField("Week limit", value: $weekLimit, format: .number, prompt: Text("0 = automatic"))
-                            .labelsHidden()
-                            .textFieldStyle(.roundedBorder).frame(width: 130)
-                            .multilineTextAlignment(.trailing)
-                    }
-                    LabeledContent("Match Claude's own numbers") {
-                        HStack(spacing: 6) {
-                            Text("Session").font(.caption).foregroundStyle(.secondary)
-                            TextField("%", text: $sessionPct).labelsHidden().textFieldStyle(.roundedBorder).frame(width: 46)
-                            Text("Week").font(.caption).foregroundStyle(.secondary)
-                            TextField("%", text: $weekPct).labelsHidden().textFieldStyle(.roundedBorder).frame(width: 46)
-                            Button("Calibrate") { calibrate() }.controlSize(.small)
-                        }
-                    }
-                    Text(calibrateNote ?? "Type the percentages Claude's own usage page shows right now, and Harbor works out the limits from your usage so far.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Text("Usage is an estimate counted from Claude Code's session logs on this Mac. It doesn't include chats in the Claude app or on claude.ai. The percentage is measured against the limit above, or on automatic against your busiest earlier 5-hour session.")
+                    Toggle("Get usage from Anthropic", isOn: $officialUsage)
+                    Text("Harbor asks Anthropic for each account's usage with that profile's own Claude sign-in. These are the same numbers Claude's usage page shows, and they include chats, Claude Code and other devices. The first time, macOS asks to let Harbor use \"Claude Safe Storage\" in your keychain: choose Always Allow. A profile that hasn't been opened in a while keeps its last numbers until it's opened again.")
                         .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -175,6 +154,7 @@ struct AdvancedSettings: View {
             .onChange(of: appearance) { _, _ in AppPolicy.apply() }
             .onChange(of: sessionLimit) { _, _ in UsageStore.shared.refresh() }
             .onChange(of: weekLimit) { _, _ in UsageStore.shared.refresh() }
+            .onChange(of: officialUsage) { _, on in UsageStore.shared.officialUsageChanged(on) }
             .tabItem { Label("Advanced", systemImage: "gearshape.2") }
             BackupSettings().environmentObject(store)
                 .tabItem { Label("Backups", systemImage: "externaldrive") }
