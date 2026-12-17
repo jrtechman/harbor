@@ -25,22 +25,34 @@ struct MainView: View {
 
     var body: some View {
         let t = HarborTheme(scheme)
-        ScrollView {
-            VStack(spacing: 14) {
-                header(t)
-                if store.profiles.isEmpty {
-                    EmptyState(showingNew: $showingNew).frame(maxWidth: .infinity, minHeight: 300)
-                } else {
-                    if listMode { listView(t) } else { map(t) }
-                    if let p = store.profile(selection) {
-                        ProfileLog(theme: t, profile: p, onMore: { showingMore = true }).id(p.id)
+        // Everything fits in the window: the map and the selected profile's usage side by side,
+        // its log underneath. No scrolling.
+        VStack(spacing: 12) {
+            header(t)
+            if store.profiles.isEmpty {
+                EmptyState(showingNew: $showingNew).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                HStack(alignment: .top, spacing: 12) {
+                    Group {
+                        if listMode { listView(t) } else { map(t) }
+                    }
+                    .frame(maxWidth: .infinity)
+                    if Prefs.usageEnabled, let p = store.profile(selection) {
+                        ProfileUsagePanel(theme: t, profile: p)
+                            .frame(width: 300, height: HarborMap.mapHeight)
                     }
                 }
-                footer(t)
+                .frame(height: HarborMap.mapHeight)
+                if let p = store.profile(selection) {
+                    ProfileLog(theme: t, profile: p, onMore: { showingMore = true }).id(p.id)
+                }
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 36)
-            .padding(.vertical, 18)
+            footer(t)
         }
+        .padding(.horizontal, 28)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(t.window)
         .sheet(isPresented: $showingNew) {
             NewProfileSheet { p in selection = p.id }
@@ -313,12 +325,9 @@ struct ProfileLog: View {
         HStack(alignment: .top, spacing: 26) {
             identity(t).frame(width: 230, alignment: .topLeading)
             settings(t).frame(maxWidth: .infinity, alignment: .topLeading)
-            if Prefs.usageEnabled {
-                usageColumn(t).frame(width: 330, alignment: .topLeading)
-            }
         }
-        .padding(.horizontal, 22).padding(.vertical, 18)
-        .frame(maxWidth: .infinity, minHeight: 232, alignment: .topLeading)
+        .padding(.horizontal, 22).padding(.vertical, 16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(t.panel, in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(t.panelStroke))
         .onAppear {
@@ -362,6 +371,9 @@ struct ProfileLog: View {
                 }
             }
             .padding(.vertical, 2)
+            Button("All settings…", action: onMore)
+                .buttonStyle(.plain).font(.system(size: 12.5, weight: .medium)).foregroundStyle(t.accent)
+                .help("Icon, Claude Code in Terminal, data folders and deleting this profile")
             Spacer(minLength: 4)
             HStack(spacing: 8) {
                 Button(running ? "Show window" : "Open") { Launcher.open(profile) }
@@ -394,27 +406,23 @@ struct ProfileLog: View {
                 }
             }
             if profile.standalone {
-                Divider().overlay(t.divider).padding(.vertical, 10)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Mac access").font(.system(size: 14, weight: .semibold)).foregroundStyle(t.text)
-                    Text("This copy is its own app to macOS, so it needs its own permission to see your Mac. Turn on \"\(profile.appDisplayName)\" in each list, then reopen it. If it isn't listed, press + and choose it from Harbor Profiles › Standalone. These permissions don't make the computer link work in a Standalone Copy; use Signed Claude for that.")
-                        .font(.system(size: 12)).foregroundStyle(t.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                Divider().overlay(t.divider).padding(.vertical, 8)
+                row(t, "Mac access", subtitle: "Turn on \(profile.appDisplayName) in each list, then reopen it.") {
                     HStack(spacing: 6) {
                         ForEach(MacPrivacyPane.allCases) { pane in
                             Button(pane.title) { MacPrivacyPane.open(pane) }
                                 .buttonStyle(HarborButtonStyle(kind: .ghost, theme: t))
                         }
                     }
-                    .padding(.top, 2)
                 }
+                .help("This copy is its own app to macOS, so it needs its own permission to see your Mac. If it isn't listed, press + and choose it from Harbor Profiles › Standalone. These permissions don't make the computer link work in a Standalone Copy; use Signed Claude for that.")
             }
-            Divider().overlay(t.divider).padding(.vertical, 10)
+            Divider().overlay(t.divider).padding(.vertical, 8)
             row(t, "Code sessions", subtitle: "Bring over the Code tab") {
                 Button("Import…") { ProfileActions.importSessions(profile) }
                     .buttonStyle(HarborButtonStyle(kind: .ghost, theme: t))
             }
-            Divider().overlay(t.divider).padding(.vertical, 10)
+            Divider().overlay(t.divider).padding(.vertical, 8)
             let standalone = profile.standalone
             row(t, standalone ? "App Icon" : "Launcher Icon",
                 subtitle: standalone ? "The standalone app's own name and icon." : "Opens from Spotlight, Launchpad or the Dock.") {
@@ -423,13 +431,6 @@ struct ProfileLog: View {
                     shortcutExists = ProfileActions.appExists(profile)
                 }
                 .buttonStyle(HarborButtonStyle(kind: .ghost, theme: t))
-            }
-            Spacer(minLength: 6)
-            HStack {
-                Spacer()
-                Button("All settings…", action: onMore)
-                    .buttonStyle(HarborButtonStyle(kind: .ghost, theme: t))
-                    .help("Icon, Claude Code in Terminal, data folders and deleting this profile")
             }
         }
     }
@@ -465,69 +466,6 @@ struct ProfileLog: View {
     }
 
     // MARK: Usage
-
-    private func usageColumn(_ t: HarborTheme) -> some View {
-        let o = usage.official[profile.id.uuidString]
-        let est = usage.snapshots[profile.id.uuidString]
-        return HStack(alignment: .top, spacing: 16) {
-            TideTube(theme: t, fraction: o?.session?.fraction ?? 0)
-                .frame(width: 44, height: 150)
-            VStack(alignment: .leading, spacing: 8) {
-                if let others = usage.sameAccount[profile.id.uuidString] {
-                    Label(UsageStore.sameAccountText(others), systemImage: "exclamationmark.triangle.fill")
-                        .font(.system(size: 11.5)).foregroundStyle(t.accent)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Text("SESSION TIDE").font(.system(size: 11, weight: .semibold)).tracking(1.2)
-                    .foregroundStyle(t.secondary)
-                if let o {
-                    Text(o.session?.usedText ?? "0% used")
-                        .font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(t.text)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                    Text(o.session?.resetsAt.map { "Resets in \(UsageStore.relative($0))" } ?? "No active 5-hour session")
-                        .font(.system(size: 12)).foregroundStyle(t.secondary)
-                    usageLine(t, "THIS WEEK", o.week?.usedText ?? "0% used")
-                        .padding(.top, 4)
-                    if let r = o.week?.resetsAt {
-                        Text("Week resets in \(UsageStore.relative(r))")
-                            .font(.system(size: 11)).foregroundStyle(t.secondary)
-                    }
-                    ForEach(o.scoped, id: \.name) { s in
-                        usageLine(t, "\(s.name.uppercased()) THIS WEEK", s.window.current ? s.window.usedText : "0% used")
-                    }
-                    if let e = o.extra {
-                        usageLine(t, "EXTRA USAGE", UsageStore.money(e))
-                    }
-                    if let est, est.weekTokens > 0, !est.dayTokens.isEmpty {
-                        DayBars(theme: t, days: est.dayTokens).frame(height: 34)
-                            .help("Claude Code tokens per day on this Mac, last 7 days")
-                    }
-                } else {
-                    Text(UsageStore.noUsageText)
-                        .font(.system(size: 12.5)).foregroundStyle(t.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                HStack(spacing: 6) {
-                    Text(o.map { "From Anthropic, updated \(UsageStore.ago($0.asOf))." } ?? "From Anthropic.")
-                        .font(.system(size: 11)).foregroundStyle(t.secondary)
-                    Button { usage.refresh() } label: { Image(systemName: "arrow.clockwise") }
-                        .buttonStyle(.plain).foregroundStyle(t.secondary)
-                        .help("Refresh usage")
-                        .accessibilityLabel("Refresh usage")
-                }
-            }
-        }
-    }
-
-    private func usageLine(_ t: HarborTheme, _ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).font(.system(size: 11, weight: .semibold)).tracking(1.2).foregroundStyle(t.secondary)
-                .lineLimit(1)
-            Spacer()
-            Text(value).font(.system(size: 13, weight: .semibold)).foregroundStyle(t.text)
-        }
-    }
 
     /// Percentages need a limit. This turns what Claude's own usage page shows right now into one.
     private func setupForm(_ t: HarborTheme) -> some View {
@@ -590,4 +528,81 @@ struct DayBars: View {
         .frame(maxHeight: .infinity, alignment: .bottom)
         .accessibilityHidden(true)
     }
+}
+
+/// The selected profile's usage, beside the harbor map.
+struct ProfileUsagePanel: View {
+    let theme: HarborTheme
+    let profile: Profile
+    @ObservedObject private var usage = UsageStore.shared
+
+    var body: some View {
+        let t = theme
+        let o = usage.official[profile.id.uuidString]
+        let est = usage.snapshots[profile.id.uuidString]
+        return HStack(alignment: .top, spacing: 14) {
+            TideTube(theme: t, fraction: o?.session?.fraction ?? 0)
+                .frame(width: 44, height: 150)
+            VStack(alignment: .leading, spacing: 8) {
+                if let others = usage.sameAccount[profile.id.uuidString] {
+                    Label("Same account as \(others.joined(separator: ", "))", systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(t.accent)
+                        .lineLimit(2)
+                        .help(UsageStore.sameAccountText(others))
+                }
+                Text("SESSION TIDE").font(.system(size: 11, weight: .semibold)).tracking(1.2)
+                    .foregroundStyle(t.secondary)
+                if let o {
+                    Text(o.session?.usedText ?? "0% used")
+                        .font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(t.text)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(o.session?.resetsAt.map { "Resets in \(UsageStore.relative($0))" } ?? "No active 5-hour session")
+                        .font(.system(size: 12)).foregroundStyle(t.secondary)
+                    usageLine(t, "THIS WEEK", o.week?.usedText ?? "0% used")
+                        .padding(.top, 4)
+                    if let r = o.week?.resetsAt {
+                        Text("Week resets in \(UsageStore.relative(r))")
+                            .font(.system(size: 11)).foregroundStyle(t.secondary)
+                    }
+                    ForEach(o.scoped, id: \.name) { s in
+                        usageLine(t, "\(s.name.uppercased()) THIS WEEK", s.window.current ? s.window.usedText : "0% used")
+                    }
+                    if let e = o.extra {
+                        usageLine(t, "EXTRA USAGE", UsageStore.money(e))
+                    }
+                    if let est, est.weekTokens > 0, !est.dayTokens.isEmpty {
+                        DayBars(theme: t, days: est.dayTokens).frame(height: 34)
+                            .help("Claude Code tokens per day on this Mac, last 7 days")
+                    }
+                } else {
+                    Text(UsageStore.noUsageText)
+                        .font(.system(size: 12.5)).foregroundStyle(t.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    Text(o.map { "Updated \(UsageStore.ago($0.asOf))" } ?? "From Anthropic")
+                        .font(.system(size: 11)).foregroundStyle(t.secondary)
+                    Button { usage.refresh() } label: { Image(systemName: "arrow.clockwise") }
+                        .buttonStyle(.plain).foregroundStyle(t.secondary)
+                        .help("Refresh usage. These numbers come from Anthropic, with this profile's own sign-in.")
+                        .accessibilityLabel("Refresh usage")
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(t.panel, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(t.panelStroke))
+    }
+
+    private func usageLine(_ t: HarborTheme, _ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label).font(.system(size: 11, weight: .semibold)).tracking(1.2).foregroundStyle(t.secondary)
+                .lineLimit(1)
+            Spacer()
+            Text(value).font(.system(size: 13, weight: .semibold)).foregroundStyle(t.text)
+        }
+    }
+
 }

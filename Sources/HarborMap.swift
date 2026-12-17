@@ -6,7 +6,9 @@ struct HarborMap: View {
     static let perPage = 6
     static let boatW: CGFloat = 132
     static var boatH: CGFloat { boatW * 64 / 200 }
-    static let mapHeight: CGFloat = 316
+    /// Distance between piers. With three piers the map is exactly tall enough for the bottom boats' name plates.
+    static let pierGap: CGFloat = 84
+    static let mapHeight: CGFloat = 288
 
     let theme: HarborTheme
     let slots: [Profile?]           // exactly `perPage` entries for the current page
@@ -22,7 +24,7 @@ struct HarborMap: View {
     /// Top-left of a berth's boat. Two boats per pier, along its south side.
     static func origin(_ k: Int) -> CGPoint {
         let pier = k / 2, side = k % 2
-        return CGPoint(x: 72 + CGFloat(side) * (boatW + 16), y: 22 + 96 * CGFloat(pier) + 20)
+        return CGPoint(x: 72 + CGFloat(side) * (boatW + 16), y: 22 + pierGap * CGFloat(pier) + 20)
     }
 
     var body: some View {
@@ -136,7 +138,7 @@ struct HarborMap: View {
         // Shore and boardwalk, with lamps
         ctx.fill(Path(CGRect(x: 0, y: 0, width: 56, height: h)), with: .color(theme.shore))
         ctx.fill(Path(CGRect(x: 40, y: 0, width: 16, height: h)), with: .color(theme.boardwalk))
-        for y in stride(from: 20.0, through: h, by: 96) {
+        for y in stride(from: 20.0, through: h, by: Double(Self.pierGap)) {
             if night {
                 ctx.fill(Path(ellipseIn: CGRect(x: 34, y: y - 14, width: 28, height: 28)),
                          with: .color(Color(hex: 0xF2C879, opacity: 0.14)))
@@ -187,7 +189,7 @@ struct HarborMap: View {
         // Piers
         let pierLen: CGFloat = 16 + 2 * Self.boatW + 32 + 16
         for i in 0..<3 {
-            let y = 22 + 96 * CGFloat(i)
+            let y = 22 + Self.pierGap * CGFloat(i)
             ctx.fill(Path(CGRect(x: 56, y: y, width: pierLen, height: 14)), with: .color(theme.pier))
             var planks = Path()
             for x in stride(from: 86.0, to: 56 + pierLen, by: 36) {

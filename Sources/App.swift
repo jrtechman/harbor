@@ -15,7 +15,7 @@ struct HarborApp: App {
         Window("Harbor", id: "main") {
             MainView()
                 .environmentObject(store)
-                .frame(minWidth: 980, minHeight: 640)
+                .frame(minWidth: 980, minHeight: 700)
         }
         .defaultSize(width: 1100, height: 780)
         .commands {
