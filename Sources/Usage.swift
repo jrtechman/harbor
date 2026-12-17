@@ -200,7 +200,7 @@ final class UsageStore: ObservableObject {
     private var liveTimer: Timer?
     private var liveRunning = false
     private let live = LiveUsageFetcher()
-    /// For each key whose data folder is signed in as the same Claude account as another, the others' names.
+    /// For each profile signed in as the same Claude account as another profile, the others' names.
     /// Never right: each profile should be a different account. It happens when a claude:// sign-in link
     /// reaches the wrong open Claude window, and it makes the two sign each other out.
     /// (The check is the one claude-multiprofile's `doctor` makes.)
@@ -257,8 +257,8 @@ final class UsageStore: ObservableObject {
     }
 
     private func checkSameAccount() {
-        var seats: [(key: String, name: String, folder: URL)] = [(Self.mainKey, "the regular Claude app", Self.mainDataFolder)]
-        seats += ProfileStore.shared.profiles.map { (key: $0.id.uuidString, name: $0.appDisplayName, folder: $0.dataURL) }
+        // Profiles only: a profile on the same account as the regular Claude app is a normal setup.
+        let seats: [(key: String, name: String, folder: URL)] = ProfileStore.shared.profiles.map { (key: $0.id.uuidString, name: $0.appDisplayName, folder: $0.dataURL) }
         var byAccount: [String: [(key: String, name: String)]] = [:]
         for seat in seats {
             guard let id = ClaudeSignIn.accountID(dataFolder: seat.folder) else { continue }
@@ -408,15 +408,34 @@ final class UsageStore: ObservableObject {
         return notes.isEmpty ? "Enter a percentage from 1 to 100 for the session, the week, or both." : notes.joined(separator: " ")
     }
 
-    /// "55% left" for the menu bar title: the 5-hour session of the profile most recently in front, or the regular app.
-    func menuBarTitle(for id: UUID?) -> String? {
-        func left(_ key: String) -> String? {
-            guard let o = official[key] else { return nil }
-            let used = o.session?.percent ?? 0
-            return "\(max(0, min(100, Int((100 - used).rounded()))))% left"
+    /// What's left for one account, measured the way Settings says.
+    func reading(key: String) -> MenuBarReading? {
+        guard let o = official[key] else { return nil }
+        let session = max(0, 100 - (o.session?.percent ?? 0))
+        let week = o.sevenDay == nil ? nil : max(0, 100 - (o.week?.percent ?? 0))
+        let value: Double?
+        switch Prefs.menuBarMetric {
+        case 1: value = session
+        case 2: value = week ?? session
+        default: value = [session, week].compactMap { $0 }.min()
         }
-        if let id, let title = left(id.uuidString) { return title }
-        return left(Self.mainKey)
+        return MenuBarReading(session: session, week: week, value: value)
+    }
+
+    /// The menu bar's reading: by default the account closest to running out, so it never looks better than it is.
+    /// Otherwise the profile used last (or the regular app).
+    func menuBarReading(lastActive id: UUID?) -> MenuBarReading? {
+        if Prefs.menuBarFollow == 1 {
+            if let id, let r = reading(key: id.uuidString) { return r }
+            return reading(key: Self.mainKey)
+        }
+        return official.keys.compactMap { reading(key: $0) }
+            .min { ($0.value ?? 100) < ($1.value ?? 100) }
+    }
+
+    /// "55% left" for the menu bar.
+    func menuBarTitle(for id: UUID?) -> String? {
+        menuBarReading(lastActive: id)?.value.map { "\(Int($0.rounded()))% left" }
     }
 
     static func compact(_ n: Int) -> String {

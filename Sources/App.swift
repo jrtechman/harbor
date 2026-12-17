@@ -25,15 +25,21 @@ struct HarborApp: App {
         }
 
         MenuBarExtra(isInserted: $showMenuBar) {
-            MenuBarContent().environmentObject(store)
+            MenuBarPanel().environmentObject(store)
         } label: {
+            let reading = Prefs.usageEnabled && showUsage ? usage.menuBarReading(lastActive: store.lastActiveProfile) : nil
             HStack(spacing: 4) {
-                Image(systemName: "person.2.circle")
-                if Prefs.usageEnabled, showUsage, let title = usage.menuBarTitle(for: store.lastActiveProfile) {
-                    Text(title)
+                if let reading {
+                    Image(nsImage: UsageMeterIcon.image(session: reading.session, week: reading.week))
+                    if let v = reading.value {
+                        Text("\(Int(v.rounded()))% left").monospacedDigit()
+                    }
+                } else {
+                    Image(systemName: "person.2.circle")
                 }
             }
         }
+        .menuBarExtraStyle(.window)
 
         Settings {
             AdvancedSettings().environmentObject(store)
@@ -52,6 +58,8 @@ struct AdvancedSettings: View {
     @AppStorage(Prefs.hideDockKey) private var hideDock = false
     @AppStorage(Prefs.showUsageKey) private var showUsage = true
     @AppStorage(Prefs.officialUsageKey) private var officialUsage = true
+    @AppStorage(Prefs.menuBarFollowKey) private var menuBarFollow = 0
+    @AppStorage(Prefs.menuBarMetricKey) private var menuBarMetric = 0
     @AppStorage(Prefs.sessionLimitKey) private var sessionLimit = 0
     @AppStorage(Prefs.weekLimitKey) private var weekLimit = 0
     @Local private var sessionPct = ""
@@ -127,6 +135,17 @@ struct AdvancedSettings: View {
                     if Prefs.usageEnabled {
                     Toggle("Show usage in the menu bar", isOn: $showUsage)
                         .disabled(!showMenuBar)
+                    Picker("Menu bar follows", selection: $menuBarFollow) {
+                        Text("The account closest to running out").tag(0)
+                        Text("The profile you used last").tag(1)
+                    }
+                    .disabled(!showMenuBar || !showUsage)
+                    Picker("Percentage left", selection: $menuBarMetric) {
+                        Text("Whichever is lower").tag(0)
+                        Text("Session (5 hours)").tag(1)
+                        Text("Week").tag(2)
+                    }
+                    .disabled(!showMenuBar || !showUsage)
                     Toggle("Get usage from Anthropic", isOn: $officialUsage)
                     Text("Harbor asks Anthropic for each account's usage with that profile's own Claude sign-in. These are the same numbers Claude's usage page shows, and they include chats, Claude Code and other devices. The first time, macOS asks to let Harbor use \"Claude Safe Storage\" in your keychain: choose Always Allow. A profile that hasn't been opened in a while keeps its last numbers until it's opened again.")
                         .font(.caption).foregroundStyle(.secondary)

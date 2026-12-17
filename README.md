@@ -56,8 +56,9 @@ universal app (Apple silicon and Intel) for macOS 14 or later.
   sign-in, at most every two minutes, and never refreshes or saves a token. macOS asks once to let Harbor use
   "Claude Safe Storage" in your keychain: choose Always Allow. Turn it off in Settings → Advanced.
 
-- **Same-account warning**: if two profiles (or a profile and the regular Claude app) end up signed in to the same
-  Claude account, which happens when a `claude://` sign-in link reaches the wrong open Claude window, the profile
+- **Menu bar**: a two-bar meter (session over week) with the percentage left, following the account closest to
+  running out (or, in Settings, the profile used last). Click it for a panel with every account's session and week.
+- **Same-account warning**: if two profiles end up signed in to the same Claude account, which happens when a `claude://` sign-in link reaches the wrong open Claude window, the profile
   shows a warning and how to fix it. Two windows on one account keep signing each other out.
 
 - "Import…" copies the Code tab's chat list from the regular Claude app into a profile (preview first, undoable).

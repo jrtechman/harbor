@@ -2,7 +2,7 @@
 
 ## agent-profiles
 
-Harbor's usage reader (`Sources/LiveUsage.swift`) is adapted from `DesktopLogin.swift`, `UsageReader.swift` and `ClaudeLiveUsage.swift` in [agent-profiles](https://github.com/ajipurn/agent-profiles).
+Harbor's usage reader (`Sources/LiveUsage.swift`) and menu bar meter icon (`Sources/MenuBarPanel.swift`) are adapted from `DesktopLogin.swift`, `UsageReader.swift`, `ClaudeLiveUsage.swift` and `UsageIcon.swift` in [agent-profiles](https://github.com/ajipurn/agent-profiles).
 
 ```
 MIT License

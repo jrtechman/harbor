@@ -29,6 +29,12 @@ enum Prefs {
     static var autoBackup: Bool { UserDefaults.standard.object(forKey: autoBackupKey) as? Bool ?? true }
     /// Whether the usage feature shows anywhere in the app.
     static let usageEnabled = true
+    static let menuBarFollowKey = "menuBarFollow"
+    /// Whose usage the menu bar shows: 0 = the account closest to running out, 1 = the profile used last.
+    static var menuBarFollow: Int { UserDefaults.standard.integer(forKey: menuBarFollowKey) }
+    static let menuBarMetricKey = "menuBarMetric"
+    /// The percentage next to the icon: 0 = whichever is lower, 1 = session, 2 = week.
+    static var menuBarMetric: Int { UserDefaults.standard.integer(forKey: menuBarMetricKey) }
     static let officialUsageKey = "officialUsage"
     /// Ask Anthropic for each account's real usage with that profile's own sign-in. On by default.
     static var officialUsage: Bool { UserDefaults.standard.object(forKey: officialUsageKey) as? Bool ?? true }
