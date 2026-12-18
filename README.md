@@ -13,8 +13,30 @@ no profile folders to manage by hand.
   <img src="docs/day-view.jpg" alt="Harbor's map view in the daytime look, showing two profiles docked in the harbor" width="420">
   <img src="docs/map-view.jpg" alt="Harbor's map view at night, showing two profiles docked in the harbor" width="420">
   <img src="docs/list-view.jpg" alt="Harbor's list view, with a profile's settings open below it" width="420">
-  <img src="docs/menu-bar.png" alt="Harbor's menu bar dropdown, listing each profile and quick actions" width="200">
+  <img src="docs/menu-bar-2.1.jpg" alt="Harbor's menu bar panel, with each account's session and week usage and quick actions" width="260">
 </p>
+
+## What's new in 2.1.0
+
+<p align="center">
+  <img src="docs/menu-bar-2.1.jpg" alt="The menu bar meter showing 77% left, with the usage panel open: the regular Claude app, Claude Work and Claude Personal, each with session and week bars and reset times" width="340">
+  <img src="docs/main-window-2.1.jpg" alt="Harbor's main window: the harbor map with the selected profile's usage panel beside it, showing session, week and per-model usage" width="520">
+</p>
+
+- **Real usage from Anthropic.** Each account's actual usage, the same numbers as Claude's own usage page
+  (chats, Claude Code and other devices included), instead of an estimate. Harbor reads each profile's own
+  Claude sign-in and never refreshes or saves a token. The first time, macOS asks to let Harbor use
+  "Claude Safe Storage" in your keychain: choose **Always Allow**.
+- **New menu bar.** A two-bar meter (session over week) with the percentage left, following the account
+  closest to running out. Click it for a panel with every account's session and week, reset times and
+  per-model limits. The percentage can be turned off from the panel's ⋯ menu.
+- **Same-account warning.** If two profiles end up signed in to the same Claude account (they'd keep signing
+  each other out), the profile shows a warning and how to fix it.
+- **The main window fits without scrolling.** The selected profile's usage sits beside the harbor map.
+- **Expanded get-started guide** with screenshots, covering profile folders, link routing, customization
+  and Claude Code.
+
+[Download Harbor 2.1.0](../../releases/tag/v2.1.0)
 
 ## Why
 

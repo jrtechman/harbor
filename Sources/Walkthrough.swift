@@ -112,7 +112,7 @@ struct WalkthroughSheet: View {
                       "Harbor backs up your Claude Code sessions once a day, and before anything risky. Manage them in Settings → Backups.",
                       "Settings (⌘,) also has the look, usage and link routing.",
                       "Open this guide again from Settings → Help."],
-             screenshot: "menu-bar.png"),
+             screenshot: "menu-bar-2.1.jpg"),
     ]
 
     /// How two open profiles look in the Dock. nil is a Signed Claude window (Claude's own icon);

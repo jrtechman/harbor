@@ -18,7 +18,7 @@ swift Tools/MakeIcon.swift build/AppIcon.iconset
 iconutil -c icns build/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
 
 # Screenshots shown in the get-started guide
-cp docs/day-view.jpg docs/map-view.jpg docs/list-view.jpg docs/menu-bar.png "$APP/Contents/Resources/"
+cp docs/day-view.jpg docs/map-view.jpg docs/list-view.jpg docs/menu-bar-2.1.jpg "$APP/Contents/Resources/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
