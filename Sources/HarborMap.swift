@@ -149,6 +149,8 @@ struct HarborMap: View {
 
         // Lighthouse (seen from above), its beam at night, and a few rocks and buoys
         let lh = CGPoint(x: w - 110, y: 84)
+        // Where the piers end. Rocks and buoys stay in the open water beyond them, however narrow the map.
+        let pierEnd: CGFloat = 56 + 16 + 2 * Self.boatW + 32 + 16
         if night, let sel = selected, let k = slots.firstIndex(where: { $0?.id == sel }) {
             let o = Self.origin(k)
             var beam = Path()
@@ -161,7 +163,7 @@ struct HarborMap: View {
                 startPoint: lh, endPoint: CGPoint(x: o.x + Self.boatW, y: o.y + Self.boatH / 2)))
         }
         for (dx, dy, rx, ry) in [(-148.0, 170.0, 22.0, 12.0), (-38.0, 230.0, 26.0, 14.0), (-228.0, 60.0, 16.0, 9.0)] {
-            let r = CGRect(x: w + dx - rx, y: dy - ry, width: rx * 2, height: ry * 2)
+            let r = CGRect(x: max(w + dx, pierEnd + 40) - rx, y: dy - ry, width: rx * 2, height: ry * 2)
             ctx.fill(Path(ellipseIn: r), with: .color(night ? Color(hex: 0x08141E, opacity: 0.7) : Color(hex: 0x8E8A80)))
             ctx.stroke(Path(ellipseIn: r.insetBy(dx: -8, dy: -6)), with: .color(.white.opacity(night ? 0.3 : 0.6)), lineWidth: 2)
         }
@@ -179,7 +181,8 @@ struct HarborMap: View {
         ctx.fill(Path(ellipseIn: CGRect(x: lh.x - 17, y: lh.y - 17, width: 34, height: 34)), with: .color(Color(hex: 0xD9755A)))
         ctx.fill(Path(ellipseIn: CGRect(x: lh.x - 6, y: lh.y - 6, width: 12, height: 12)),
                  with: .color(night ? Color(hex: 0xF2C879) : Color(hex: 0xFFF1DC)))
-        for (bx, by, red) in [(w * 0.60, 110.0, true), (w * 0.68, 246.0, false)] {
+        for (fx, by, red) in [(0.60, 110.0, true), (0.68, 246.0, false)] {
+            let bx = max(w * fx, pierEnd + (red ? 28 : 44))
             let c = red ? Color(hex: 0xE5645A) : Color(hex: 0x4FD1A1)
             if night { ctx.fill(Path(ellipseIn: CGRect(x: bx - 14, y: by - 14, width: 28, height: 28)), with: .color(c.opacity(0.25))) }
             ctx.fill(Path(ellipseIn: CGRect(x: bx - 8, y: by - 8, width: 16, height: 16)), with: .color(night ? c : (red ? c : Color(hex: 0xFFF6EA))))

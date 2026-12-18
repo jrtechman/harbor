@@ -410,8 +410,11 @@ struct ProfileLog: View {
                 row(t, "Mac access", subtitle: "Turn on \(profile.appDisplayName) in each list, then reopen it.") {
                     HStack(spacing: 6) {
                         ForEach(MacPrivacyPane.allCases) { pane in
-                            Button(pane.title) { MacPrivacyPane.open(pane) }
-                                .buttonStyle(HarborButtonStyle(kind: .ghost, theme: t))
+                            Button { MacPrivacyPane.open(pane) } label: {
+                                Text(pane.title).lineLimit(1).fixedSize()
+                            }
+                            .buttonStyle(HarborButtonStyle(kind: .ghost, theme: t))
+                            .fixedSize()
                         }
                     }
                 }
