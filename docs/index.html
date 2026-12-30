@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harbor for Mac</title>
+<meta name="description" content="Harbor is a free Mac app that runs several Claude and Codex accounts at the same time, each in its own window.">
+<meta property="og:title" content="Harbor for Mac">
+<meta property="og:description" content="Run all your Claude and Codex accounts at the same time, each in its own window.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jrtechman.github.io/harbor/">
+<meta property="og:image" content="https://jrtechman.github.io/harbor/day-view.jpg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sky1:light-dark(#fbdcb6,#0f1f38);--sky2:light-dark(#f39a78,#4a3d68);--ink:light-dark(#17314a,#fff3e4);--sea1:light-dark(#2f8f98,#16465c);--sea2:light-dark(#17697d,#0f3650);--sea3:#0d4a62;--sea4:#0a3247;--sand:light-dark(#ecd2a0,#4a3f30);--sandink:light-dark(#33240f,#fdf0d8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--sea4);color:#fff;font:400 17px/1.6 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.08;margin:0;letter-spacing:-.015em;text-wrap:balance}h2{font-size:clamp(30px,4.3vw,50px)}h3{font-size:20px;line-height:1.25;letter-spacing:0}
+p{margin:0;max-width:60ch}a{color:inherit}img{max-width:100%;height:auto;display:block}
+.band{position:relative;padding:clamp(56px,7.5vw,110px) max(6vw,18px)}.in{max-width:1160px;margin:auto;position:relative}
+.btn{display:inline-flex;align-items:center;min-height:54px;padding:0 28px;border-radius:99px;font-weight:600;font-size:18px;text-decoration:none;background:light-dark(#17314a,#ffcf73);color:light-dark(#fff,#17314a)}
+.btn:hover{filter:brightness(1.12)}:focus-visible{outline:3px solid #ffcf73;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+.sky{position:relative;color:var(--ink);background:linear-gradient(var(--sky1) 15%,var(--sky2) 72%);overflow:clip}
+.sky nav{display:flex;align-items:center;gap:6px 26px;padding:18px max(6vw,18px)}.sky nav a{text-decoration:none;font-weight:600;min-height:44px;display:flex;align-items:center}.sky nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.sky nav a:first-child{font-weight:800;font-size:25px;margin-right:auto}
+.say{padding:clamp(26px,4.5vw,64px) max(6vw,18px) 0;position:relative;z-index:1;display:grid;gap:20px;justify-items:start}
+.say h1{font-size:clamp(40px,6.2vw,84px);line-height:1;max-width:13ch;letter-spacing:-.03em}.say p{font-size:clamp(18px,1.6vw,21px);max-width:34ch}
+.say div{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.say small{font-size:15px}
+.scene{display:block;width:100%;height:clamp(270px,34vw,500px);margin-top:clamp(-84px,-5.4vw,-10px)}
+.night{opacity:0}.day{opacity:1}:root[data-theme=dark] .night{opacity:1}:root[data-theme=dark] .day{opacity:0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .night{opacity:1}:root:not([data-theme=light]) .day{opacity:0}}
+.scene text{font:800 17px Lexend,system-ui,sans-serif;fill:#fff;text-anchor:middle}
+.ride{animation:ride 4.6s ease-in-out infinite alternate}.ride.b{animation-duration:5.7s;animation-direction:alternate-reverse}@keyframes ride{from{transform:translateY(-3px) rotate(-.7deg)}to{transform:translateY(3px) rotate(.7deg)}}
+@media(max-width:620px){.wide{display:none!important}.scene{margin-top:10px}}
+</style>
+<header class="sky" id="top">
+<nav aria-label="Main"><a href="#top">Harbor</a><a class="wide" href="#why">The name</a><a class="wide" href="#look">Themes</a><a href="#install">Install</a><a href="https://github.com/jrtechman/harbor">GitHub</a></nav>
+<div class="say"><h1>Every account gets its own berth</h1>
+<p>Harbor is a free Mac app that runs all your Claude and Codex accounts at the same time, each in its own window.</p>
+<div><a class="btn" data-dl href="https://github.com/jrtechman/harbor/releases/latest">Download for Mac</a><small>macOS 14 or later</small></div></div>
+<svg class="scene" viewBox="0 0 1440 460" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Five boats moored side by side at sunset: Work, Personal and Side job for Claude, and Work and Home for Codex">
+<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop style="stop-color:light-dark(#f0b18d,#3b4a70)"/><stop offset=".3" style="stop-color:light-dark(#69aba5,#235468)"/><stop offset="1" style="stop-color:var(--sea1)"/></linearGradient><linearGradient id="beam"><stop stop-color="#ffdf9a" stop-opacity="0"/><stop offset="1" stop-color="#ffdf9a" stop-opacity=".42"/></linearGradient><clipPath id="up"><rect width="1440" height="166"/></clipPath></defs>
+<g clip-path="url(#up)"><circle class="day" cx="1010" cy="150" r="118" fill="#fff1cf" opacity=".35"/><circle class="day" cx="1010" cy="150" r="84" fill="#fff4d6"/><g class="night"><circle cx="1010" cy="62" r="38" fill="#fff4d6"/><path d="M1246 48L560 14V92Z" fill="url(#beam)"/><g fill="#fff"><circle cx="760" cy="40" r="1.8"/><circle cx="860" cy="90" r="1.5"/><circle cx="1130" cy="30" r="2"/><circle cx="1360" cy="50" r="1.7"/><circle cx="640" cy="96" r="1.5"/></g></g></g>
+<path d="M0 166V128Q90 96 190 120T400 126T560 150L640 166ZM760 166Q850 138 960 146T1150 132T1440 118V166Z" style="fill:light-dark(#d98577,#2c3560)"/>
+<path d="M1110 170Q1150 138 1210 132L1300 126Q1390 122 1440 134V170Z" style="fill:light-dark(#8d5566,#1c2647)"/>
+<path d="M1236 130L1242 62H1262L1268 130Z" fill="#fbf1e2"/><path d="M1239 98L1240.500 80H1263.500L1265 98ZM1237 122L1237.800 112H1266.200L1267 122Z" fill="#c9563a"/><rect x="1238" y="56" width="28" height="7" rx="2" fill="#17314a"/><rect x="1244" y="40" width="16" height="16" fill="#ffd45e"/><path d="M1240 41L1252 27L1264 41Z" fill="#c9563a"/>
+<rect y="166" width="1440" height="294" fill="url(#sea)"/>
+<g class="day" fill="#fff4d6"><rect x="930" y="174" width="160" height="4" rx="2" opacity=".8"/><rect x="960" y="186" width="124" height="4" rx="2" opacity=".6"/><rect x="940" y="200" width="112" height="5" rx="2" opacity=".45"/><rect x="976" y="216" width="92" height="5" rx="2" opacity=".32"/></g>
+<g style="fill:light-dark(#5b3a2c,#1e1622)"><rect x="20" y="240" width="13" height="180"/><rect x="118" y="240" width="13" height="180"/><rect x="216" y="240" width="13" height="180"/><rect x="314" y="240" width="13" height="180"/><rect x="412" y="240" width="13" height="180"/><rect x="510" y="240" width="13" height="180"/><rect x="608" y="240" width="13" height="180"/><rect x="706" y="240" width="13" height="180"/><rect x="804" y="240" width="13" height="180"/></g>
+<rect x="-10" y="262" width="820" height="17" style="fill:light-dark(#b98352,#5d452f)"/><rect x="-10" y="279" width="820" height="7" style="fill:light-dark(#83562f,#38291b)"/>
+<path d="M900 460V286H1450V460Z" style="fill:light-dark(#7d8d95,#2b3841)"/><rect x="890" y="262" width="560" height="25" style="fill:light-dark(#b9c5ca,#4b5a64)"/>
+<g transform="translate(330 392)"><ellipse cy="14" rx="86" ry="9" fill="#0a3247" opacity=".3"/><g class="ride"><path d="M0-26V-262" stroke="#5b3a2c" stroke-width="6"/><path d="M-7-250Q-66-140-70-50H-7Z" fill="#fffaf0"/><path d="M-7-250Q-30-140-32-50H-7Z" fill="#efe0c8"/><path d="M7-232Q44-130 74-46H7Z" fill="#fdeedb"/><path d="M3-262L36-252L3-241Z" fill="#d9822b"/><path d="M-34-28L-28-46H26L34-28Z" fill="#dcae72"/><path d="M-90-30H92Q84 8 58 18H-58Q-82 8-90-30Z" fill="#d9822b"/><path d="M-90-30H92L90.500-21H-88Z" fill="#fffaf0"/><path d="M-78 2Q-70 14-58 18H58Q72 12 80 0Z" fill="#17314a" opacity=".28"/><text y="0">Side job</text></g></g><g transform="translate(530 392)"><ellipse cy="14" rx="86" ry="9" fill="#0a3247" opacity=".3"/><g class="ride b"><path d="M0-26V-262" stroke="#5b3a2c" stroke-width="6"/><path d="M-7-250Q-66-140-70-50H-7Z" fill="#fffaf0"/><path d="M-7-250Q-30-140-32-50H-7Z" fill="#efe0c8"/><path d="M7-232Q44-130 74-46H7Z" fill="#fdeedb"/><path d="M3-262L36-252L3-241Z" fill="#d23f38"/><path d="M-34-28L-28-46H26L34-28Z" fill="#dcae72"/><path d="M-90-30H92Q84 8 58 18H-58Q-82 8-90-30Z" fill="#d23f38"/><path d="M-90-30H92L90.500-21H-88Z" fill="#fffaf0"/><path d="M-78 2Q-70 14-58 18H58Q72 12 80 0Z" fill="#17314a" opacity=".28"/><text y="0">Personal</text></g></g><g transform="translate(730 392)"><ellipse cy="14" rx="86" ry="9" fill="#0a3247" opacity=".3"/><g class="ride"><path d="M0-26V-262" stroke="#5b3a2c" stroke-width="6"/><path d="M-7-250Q-66-140-70-50H-7Z" fill="#fffaf0"/><path d="M-7-250Q-30-140-32-50H-7Z" fill="#efe0c8"/><path d="M7-232Q44-130 74-46H7Z" fill="#fdeedb"/><path d="M3-262L36-252L3-241Z" fill="#2f8f4a"/><path d="M-34-28L-28-46H26L34-28Z" fill="#dcae72"/><path d="M-90-30H92Q84 8 58 18H-58Q-82 8-90-30Z" fill="#2f8f4a"/><path d="M-90-30H92L90.500-21H-88Z" fill="#fffaf0"/><path d="M-78 2Q-70 14-58 18H58Q72 12 80 0Z" fill="#17314a" opacity=".28"/><text y="0">Work</text></g></g><g transform="translate(985 392)"><ellipse cy="14" rx="96" ry="9" fill="#0a3247" opacity=".3"/><g class="ride b"><path d="M40-60V-138M40-118H64" stroke="#17314a" stroke-width="5"/><rect x="-70" y="-96" width="22" height="66" rx="3" fill="#ffd45e"/><rect x="-70" y="-96" width="22" height="13" rx="3" fill="#17314a"/><rect x="-40" y="-104" width="74" height="76" rx="7" fill="#f7faf9"/><rect x="-46" y="-111" width="86" height="11" rx="4" fill="#1f8173"/><rect x="-31" y="-90" width="56" height="34" rx="5" fill="#1f8173"/><path d="M-20-82L-11-73L-20-64M-6-64H10" fill="none" stroke="#fff" stroke-width="4"/><path d="M-98-34H104Q98 8 76 18H-70Q-92 8-98-34Z" fill="#2f6fc0"/><path d="M-98-34H104L102.500-25H-96Z" fill="#223641"/><g fill="#14212a"><circle cx="-80" cy="-10" r="7"/><circle cx="84" cy="-10" r="7"/></g><text y="2">Work</text></g></g><g transform="translate(1215 392)"><ellipse cy="14" rx="96" ry="9" fill="#0a3247" opacity=".3"/><g class="ride"><path d="M40-60V-138M40-118H64" stroke="#17314a" stroke-width="5"/><rect x="-70" y="-96" width="22" height="66" rx="3" fill="#ffd45e"/><rect x="-70" y="-96" width="22" height="13" rx="3" fill="#17314a"/><rect x="-40" y="-104" width="74" height="76" rx="7" fill="#f7faf9"/><rect x="-46" y="-111" width="86" height="11" rx="4" fill="#1f8173"/><rect x="-31" y="-90" width="56" height="34" rx="5" fill="#1f8173"/><path d="M-20-82L-11-73L-20-64M-6-64H10" fill="none" stroke="#fff" stroke-width="4"/><path d="M-98-34H104Q98 8 76 18H-70Q-92 8-98-34Z" fill="#8055c4"/><path d="M-98-34H104L102.500-25H-96Z" fill="#223641"/><g fill="#14212a"><circle cx="-80" cy="-10" r="7"/><circle cx="84" cy="-10" r="7"/></g><text y="2">Home</text></g></g>
+<path d="M0 404Q60 394 120 404T240 404T360 404T480 404T600 404T720 404T840 404T960 404T1080 404T1200 404T1320 404T1440 404V460H0Z" style="fill:var(--sea1)"/>
+</svg></header>
+
+<style>
+#why{margin-top:-1px;background:linear-gradient(var(--sea1),var(--sea2))}
+.why{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px clamp(36px,6vw,90px);align-items:center}
+#why h2{margin-bottom:24px}#why .big{font-size:clamp(20px,2.1vw,27px);line-height:1.45;font-weight:600;text-wrap:pretty}#why .big+p{margin-top:18px;font-size:18px;color:#e2f2f3}
+.key{background:light-dark(#fff6e6,#10283a);color:light-dark(#17314a,#fff3e4);border-radius:18px;padding:10px 26px;box-shadow:0 26px 54px #04202f66}
+.key>div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:20px;align-items:center;padding:16px 0}.key>div+div{border-top:1px solid light-dark(#17314a26,#fff3e426)}.key svg{width:76px;height:66px}.key p{font-size:16px;color:light-dark(#46586a,#b9ccd8);margin-top:2px}
+@media(max-width:860px){.why{grid-template-columns:1fr}}
+</style>
+<section class="band" id="why"><div class="in why"><div>
+<h2>Why it's called Harbor</h2>
+<p class="big">A harbor is where many boats dock side by side. Each one is tied up at its own berth, safe and separate, but they all share the same stretch of water.</p>
+<p>That's the idea behind the app. Every Claude or Codex account you add is its own boat, coming and going without ever getting in another's way.</p></div>
+<div class="key">
+<div><svg viewBox="0 0 90 78" aria-hidden="true"><path d="M44 4V54" stroke="#5b3a2c" stroke-width="3"/><path d="M40 8Q14 34 14 50H40Z" style="fill:light-dark(#fff,#fffaf0);stroke:light-dark(#17314a,#fffaf0)" stroke-width="1.5"/><path d="M49 14Q66 34 72 50H49Z" fill="#ffd45e"/><path d="M6 56H84L74 74H18Z" fill="#d23f38"/></svg><div><h3>A boat is an account</h3><p>With its own name and color.</p></div></div>
+<div><svg viewBox="0 0 90 78" aria-hidden="true"><path d="M10 8V72M80 8V72" stroke="#b98352" stroke-width="12"/><path d="M16 28Q28 30 36 38M74 28Q62 30 54 38" style="stroke:light-dark(#17314a,#fff3e4)" stroke-width="2.5" fill="none"/><path d="M45 18Q62 40 45 70Q28 40 45 18Z" fill="#2f8f4a" stroke="#fffaf0" stroke-width="3"/></svg><div><h3>A berth is its window</h3><p>Sign-ins and local chats stay with their own account.</p></div></div>
+<div><svg viewBox="0 0 90 78" aria-hidden="true"><g fill="none" style="stroke:light-dark(#2f8f98,#69bcc4)" stroke-width="6" stroke-linecap="round"><path d="M8 20Q20 8 32 20T56 20T80 20"/><path d="M8 40Q20 28 32 40T56 40T80 40" opacity=".7"/><path d="M8 60Q20 48 32 60T56 60T80 60" opacity=".4"/></g></svg><div><h3>The water is your Mac</h3><p>One place, shared by all of them.</p></div></div>
+<div><svg viewBox="0 0 90 78" aria-hidden="true"><path d="M12 54L26 26L40 18L52 32L62 24L78 54Z" fill="#8d7f86"/><path d="M26 26L40 18L36 38L24 44Z" fill="#fff" opacity=".28"/><path d="M52 32L62 24L78 54H58Z" fill="#17314a" opacity=".25"/><path d="M4 58Q14 48 24 58T44 58T64 58T86 58" style="stroke:light-dark(#2f8f98,#69bcc4)" fill="none" stroke-width="6" stroke-linecap="round"/></svg><div><h3>The rocks are your limits</h3><p>Harbor shows how close each account is getting.</p></div></div>
+</div></div></section>
+
+<style>
+#look{background:linear-gradient(var(--sea2),var(--sea3))}
+#look .lead{margin-top:18px;font-size:18px;color:#d5e9ee}.view{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;margin-top:34px;align-items:start}
+.view>img{width:100%;border-radius:clamp(8px,1.7vw,20px);box-shadow:0 30px 60px #04202f8c}
+.tabs{display:grid;gap:26px}.tabs b{display:block;font-weight:600;font-size:16px}.pick{display:grid;gap:12px}.tabs button{font:600 16px Lexend,system-ui,sans-serif;color:#fff;cursor:pointer;border:2px solid transparent}
+.pick button{background:#ffffff14;border-radius:14px;padding:8px 8px 10px;text-align:left}.pick button:hover{background:#ffffff26}.pick img{border-radius:8px;width:100%;aspect-ratio:2;object-fit:cover;object-position:0 26%;margin-bottom:8px}.pick [aria-pressed=true]{border-color:#ffd45e;background:#ffffff26}
+.when>div{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px;padding:4px;border-radius:14px;background:#ffffff14}.when button{min-height:44px;border-radius:10px;background:none}.when [aria-pressed=true]{background:#ffd45e;color:#17314a}.when button:disabled{cursor:not-allowed;opacity:.5}
+#cap{margin-top:16px;color:#d5e9ee}
+@media(max-width:860px){.view{grid-template-columns:1fr}.pick{grid-template-columns:repeat(3,minmax(0,1fr))}.pick b{grid-column:1/-1}.when>div{max-width:300px}}
+@media(max-width:480px){.pick{gap:8px}.tabs .pick button{font-size:14px;padding:6px 6px 9px}}
+</style>
+<section class="band" id="look"><div class="in">
+<h2>Three themes. Pick the one you like.</h2>
+<p class="lead">Each theme draws your accounts in a different way, and you can switch any time in Harbor's settings. Every theme can be day, night, or follow your Mac.</p>
+<div class="view"><img id="shot" src="day-view.jpg" width="980" height="732" alt="Harbor's main window in daylight: two Claude boats at a wooden dock and a Codex boat at a stone one">
+<div class="tabs">
+<div class="pick" role="group" aria-labelledby="lt"><b id="lt">Theme</b>
+<button id="t0" aria-pressed="true"><img src="day-view.jpg" alt="">Harbor</button><button id="t1" aria-pressed="false"><img src="canal-locks-day.jpg" alt="">Canal locks</button><button id="t2" aria-pressed="false"><img src="radar-day.jpg" alt="">Radar</button></div>
+<div class="when" role="group" aria-labelledby="ll"><b id="ll">Look</b><div><button id="day" aria-pressed="true">Day</button><button id="night" aria-pressed="false">Night</button></div></div></div></div>
+<p id="cap" aria-live="polite">Claude and Codex each get their own dock.</p>
+</div></section>
+
+<style>
+#does{background:linear-gradient(var(--sea3),var(--sea4));padding-bottom:clamp(130px,16vw,230px);overflow:clip}
+.use{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:clamp(32px,7vw,110px);align-items:center}.use>img{border-radius:16px;width:100%;box-shadow:0 30px 60px #04202f8c}
+.use>div>p{margin-top:16px;font-size:18px;color:#d5e9ee}.list{display:grid;gap:22px;margin:34px 0 0}.list div{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:4px 24px;border-top:1px solid #ffffff38;padding-top:18px}.list p{color:#d5e9ee}
+.fish{position:absolute;fill:#ffffff24}.fish.a{width:120px;right:7%;bottom:70px}.fish.c{width:74px;left:9%;bottom:120px;transform:scaleX(-1)}.fish.d{width:52px;left:17%;bottom:88px;transform:scaleX(-1)}
+@media(max-width:860px){.use{grid-template-columns:1fr}.use>img{max-width:330px;margin:auto}}@media(max-width:520px){.list div{grid-template-columns:1fr}}
+</style>
+<section class="band" id="does">
+<div class="in use"><div><h2>Know what's left before you run out</h2>
+<p>The menu bar shows the account closest to its limit. Click it for every account's session, weekly limit and reset time, straight from Anthropic and OpenAI.</p>
+<div class="list">
+<div><h3>Kept apart</h3><p>Your regular Claude and Codex apps stay exactly as they are.</p></div>
+<div><h3>Backed up daily</h3><p>Local coding sessions are saved once a day, and before anything risky.</p></div>
+<div><h3>Easy to tell apart</h3><p>Pick a color or your own icon, and open accounts from the Dock or Spotlight.</p></div>
+<div><h3>In Terminal too</h3><p>Open Claude Code or the Codex CLI signed in as the account you picked.</p></div>
+</div></div>
+<img src="menu-bar-2.2.jpg" width="360" height="727" loading="lazy" alt="Harbor's menu bar window: each Claude and Codex account with its session and weekly usage and reset times"></div>
+<svg class="fish a" viewBox="0 0 120 50" aria-hidden="true"><path id="f" d="M4 25Q34-4 78 18L112 4Q102 25 112 46L78 32Q34 54 4 25Z"/></svg><svg class="fish c" viewBox="0 0 120 50" aria-hidden="true"><use href="#f"/></svg><svg class="fish d" viewBox="0 0 120 50" aria-hidden="true"><use href="#f"/></svg>
+</section>
+
+<style>
+.bed{background:var(--sand);color:var(--sandink)}#install{padding-top:30px}
+.floor{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:clamp(60px,8vw,120px);display:block}
+#install ol{padding:0;margin:36px 0 38px;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px clamp(24px,4vw,54px)}#install li p{margin-top:8px}
+#install li:last-child{background:light-dark(#fff6e0,#5f523f);border-radius:16px;padding:20px 22px;margin:-20px -22px}
+.foot{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center}
+@media(max-width:820px){#install ol{grid-template-columns:1fr}#install li:last-child{margin:0}}
+.qa{border-top:2px solid light-dark(#33240f33,#fdf0d833);margin-top:clamp(48px,6vw,84px);padding-top:clamp(40px,5vw,64px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:22px 60px}
+.qa summary{font-weight:600;font-size:18px;padding:15px 34px 15px 0;cursor:pointer;list-style:none;position:relative}.qa summary::-webkit-details-marker{display:none}.qa summary::after{content:"+";position:absolute;right:4px;top:9px;font-size:25px}.qa [open] summary::after{content:"\2212"}.qa details{border-bottom:1px solid light-dark(#33240f33,#fdf0d833)}.qa details p{padding-bottom:18px}
+@media(max-width:820px){.qa{grid-template-columns:1fr}}
+footer{background:light-dark(#33240f,#1f1a13);color:#fdf0d8;padding:30px max(6vw,18px);font-size:15px}footer .in{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}footer p{flex:1 1 340px}footer a{min-height:44px;display:flex;align-items:center;font-weight:600}
+</style>
+<section class="band bed" id="install">
+<svg class="floor" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V70Q200 20 420 56T860 50T1200 62T1440 34V120Z" style="fill:var(--sand)"/></svg>
+<div class="in"><h2>Drop anchor in three steps</h2>
+<ol><li><h3>Drag it to Applications</h3><p>Download the disk image, open it and drag Harbor into your Applications folder.</p></li>
+<li><h3>Add your accounts</h3><p>Press New profile, choose Claude or Codex, and name it. You sign in once, in its own window.</p></li>
+<li><h3>First time only: allow it</h3><p>Harbor isn't signed with an Apple Developer ID, so macOS warns you. Go to System Settings, then Privacy &amp; Security, and click Open Anyway.</p></li></ol>
+<div class="foot"><a class="btn" data-dl href="https://github.com/jrtechman/harbor/releases/latest">Download for Mac</a><p>You also need the Claude desktop app, or the ChatGPT app for Codex.</p></div>
+<div class="qa"><h2>Good to know</h2><div>
+<details open><summary>What happens to my sign-ins?</summary><p>They stay on your Mac. To show usage, Harbor uses each account's own sign-in to ask Anthropic or OpenAI directly. It never refreshes or saves the token, and you can turn usage off.</p></details>
+<details><summary>Can Claude still use my Mac from a profile?</summary><p>Yes, with the Signed Claude mode, which opens the original app. The other mode, Standalone Copy, gives a profile its own Dock icon and name, but linking to your Mac may not work.</p></details>
+<details><summary>Do I have to keep Harbor open?</summary><p>No. Windows you've opened keep working if you quit it. You'd only miss the live usage, daily backups and update checks.</p></details>
+<details><summary>How do I remove it?</summary><p>Turn off Launch at login, quit Harbor and move it to the Trash. Your accounts aren't touched. The <a href="https://github.com/jrtechman/harbor#good-to-know">GitHub page</a> lists the folders to delete if you want the profile data gone too.</p></details>
+</div></div></div></section>
+<footer><div class="in"><p>Harbor is an independent app. It isn't affiliated with Anthropic or OpenAI.</p><a href="https://github.com/jrtechman/harbor/releases">All versions</a><a href="https://github.com/jrtechman/harbor/issues">Report a problem</a></div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+// Each theme's picture and description by day, then by night.
+const themes=[
+ {name:'Harbor',src:['day-view.jpg','map-view.jpg'],text:'Claude and Codex each get their own dock.'},
+ {name:'Canal locks',src:['canal-locks-day.jpg','canal-locks-night.jpg'],text:'Each boat rises toward the limit as you use more.'},
+ {name:'Radar',src:['radar-day.jpg','theme-night-radar.jpg'],text:'Boats drift toward the rocks as you use more.'}];
+let pick=0,night=false;
+const show=()=>{
+  const t=themes[pick];
+  $('shot').src=t.src[+night];$('shot').alt=`Harbor's main window in the ${t.name} theme, ${night?'night':'day'} look`;$('cap').textContent=t.text;
+  themes.forEach((x,i)=>{const b=$('t'+i);b.setAttribute('aria-pressed',i===pick);b.querySelector('img').src=x.src[+night]});
+  $('day').setAttribute('aria-pressed',!night);$('night').setAttribute('aria-pressed',night);
+};
+themes.forEach((t,i)=>$('t'+i).addEventListener('click',()=>{pick=i;show()}));
+$('day').addEventListener('click',()=>{night=false;show()});$('night').addEventListener('click',()=>{night=true;show()});
+const set=document.documentElement.dataset.theme;
+night=set?set==='dark':matchMedia('(prefers-color-scheme:dark)').matches;show();
+themes.forEach(t=>t.src.forEach(s=>{new Image().src=s}));
+// Points the buttons straight at the newest disk image. If GitHub can't be asked, they open its download page.
+if(location.hostname.endsWith('github.io'))fetch('https://api.github.com/repos/jrtechman/harbor/releases/latest').then(r=>r.ok?r.json():null).then(r=>{
+  const dmg=r&&r.assets.find(a=>a.name.endsWith('.dmg'));
+  if(dmg&&dmg.browser_download_url.startsWith('https://github.com/jrtechman/harbor/'))document.querySelectorAll('[data-dl]').forEach(a=>{a.href=dmg.browser_download_url});
+}).catch(()=>{});
+}
+</script>
+</body></html>
