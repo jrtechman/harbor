@@ -18,6 +18,15 @@ no profile folders to manage by hand.
   <img src="docs/menu-bar-2.2.jpg" alt="Harbor's menu bar window, with Claude and Codex accounts grouped and each one's usage" width="260">
 </p>
 
+## What's new in 2.3.1
+
+- Restores now report an incomplete result when a session is unreadable. Existing profile data is preserved when a
+  restore can't safely replace it.
+- Rebuilding a standalone profile leaves its older app in place while that app is running.
+- Standalone launchers keep the profile's display name when stored under the profile's id.
+
+[Download Harbor 2.3.1](../../releases/tag/v2.3.1)
+
 ## What's new in 2.3.0
 
 <p align="center">
@@ -29,8 +38,6 @@ no profile folders to manage by hand.
 - **Radar by day.** The radar theme now has a light look as well as the dark one, so it's called Radar instead of Night
   radar. All three themes now follow System, Day or Night. If you already use Night radar, it stays dark until you
   change the look in Settings → Theme.
-
-[Download Harbor 2.3.0](../../releases/tag/v2.3.0)
 
 ## What's new in 2.2.1
 
